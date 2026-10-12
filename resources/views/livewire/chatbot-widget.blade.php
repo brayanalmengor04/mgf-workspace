@@ -416,6 +416,8 @@
             color: #ffffff;
             border-radius: 16px 16px 4px 16px;
             box-shadow: 0 4px 14px rgba(70, 95, 255, 0.28);
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
 
         .chatbot-bubble.model {
@@ -515,7 +517,7 @@
             display: flex;
             gap: 8px;
             width: 100%;
-            align-items: center;
+            align-items: flex-end;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 14px;
@@ -535,6 +537,13 @@
             color: #0f172a;
             outline: none;
             min-width: 0;
+            resize: none;
+            min-height: 24px;
+            max-height: 120px;
+            line-height: 1.45;
+            padding: 6px 0;
+            overflow-y: auto;
+            font-family: inherit;
         }
 
         .dark .chatbot-input { color: #f8fafc; }
@@ -854,14 +863,29 @@
 
                     <div class="chatbot-input-area">
                         <form wire:submit.prevent="sendMessage" class="chatbot-input-form">
-                            <input
-                                type="text"
+                            <textarea
                                 wire:model="message"
-                                placeholder="Escribe tu mensaje…"
+                                placeholder="Escribe tu mensaje…  Shift + Enter para salto de línea"
                                 class="chatbot-input"
+                                rows="1"
                                 wire:loading.attr="disabled"
                                 wire:target="sendMessage, fetchAiResponse, sendSuggestedPrompt"
-                            >
+                                x-effect="
+                                    if (! $wire.message) {
+                                        $el.style.height = 'auto';
+                                    }
+                                "
+                                x-on:input="
+                                    $el.style.height = 'auto';
+                                    $el.style.height = Math.min($el.scrollHeight, 120) + 'px';
+                                "
+                                x-on:keydown.enter="
+                                    if ($event.shiftKey) return;
+                                    $event.preventDefault();
+                                    const value = $event.target.value;
+                                    $wire.set('message', value).then(() => $wire.sendMessage());
+                                "
+                            ></textarea>
                             <button
                                 type="submit"
                                 class="chatbot-submit"

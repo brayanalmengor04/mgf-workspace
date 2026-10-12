@@ -143,7 +143,7 @@ class QuotePdfService
             'quote' => $quote,
             'payload' => $payload,
             'primaryColor' => $template?->primary_color ?? '#d97706',
-            'logoDataUri' => $this->resolveLogoDataUri($template?->logo_path) ?? PdfBranding::appLogoDataUri(),
+            'logoDataUri' => $this->resolveLogoDataUri($template?->logo_path),
         ], PdfBranding::viewData('quote')))->setPaper('letter');
 
         Storage::disk('local')->put($filename, $pdf->output());

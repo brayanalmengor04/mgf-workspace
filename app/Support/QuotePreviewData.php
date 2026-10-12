@@ -115,7 +115,7 @@ class QuotePreviewData
             'quote' => null,
             'payload' => self::samplePayload($currency),
             'primaryColor' => filled($primaryColor) ? $primaryColor : '#d97706',
-            'logoDataUri' => self::resolveLogoDataUri($logoPath) ?? \App\Support\PdfBranding::appLogoDataUri(),
+            'logoDataUri' => self::resolveLogoDataUri($logoPath),
         ], \App\Support\PdfBranding::viewData('quote')))->render();
     }
 }
