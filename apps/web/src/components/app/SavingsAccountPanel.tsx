@@ -10,6 +10,7 @@ export default function SavingsAccountPanel({ account }: { account: Account }) {
   const [txs, setTxs] = useState<Tx[]>([]);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const load = () => {
     supabase
@@ -28,6 +29,7 @@ export default function SavingsAccountPanel({ account }: { account: Account }) {
   const addDeposit = async () => {
     const val = parseFloat(amount);
     if (!Number.isFinite(val) || val <= 0) return;
+    setBusy(true);
     await supabase.from('savings_transactions').insert({
       savings_account_id: account.id,
       amount: val,
@@ -42,34 +44,62 @@ export default function SavingsAccountPanel({ account }: { account: Account }) {
     setAmount('');
     setNote('');
     load();
+    setBusy(false);
     window.location.reload();
   };
 
   return (
-    <Profile className="mt-4 border-t border-[var(--crm-border)] pt-4">
-      <p className="text-xs font-bold uppercase text-[var(--crm-text-dim)]">Movimientos</p>
-      <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-[var(--crm-text-muted)]">
-        {txs.map((t) => (
-          <li key={t.id} className="flex justify-between">
-            <span>{t.notes ?? t.type}</span>
-            <span className="tabular-nums">{formatMoney(Number(t.amount), account.currency)}</span>
-          </li>
-        ))}
-      </ul>
-      <motion className="mt-3 flex flex-wrap gap-2">
-        <input className="mgf-input !w-24 text-xs" placeholder="Monto" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <input className="mgf-input flex-1 text-xs" placeholder="Nota" value={note} onChange={(e) => setNote(e.target.value)} />
-        <button type="button" onClick={addDeposit} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
+    <div className="border-t border-[var(--crm-border)] pt-4">
+      <p className="text-xs font-bold uppercase tracking-wider text-[var(--crm-text-dim)]">Últimos movimientos</p>
+      <div className="mgf-table mt-2 w-full overflow-hidden rounded-xl border border-[var(--crm-border)]">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Nota</th>
+              <th className="text-right">Monto</th>
+            </tr>
+          </thead>
+          <tbody>
+            {txs.length === 0 ? (
+              <tr>
+                <td colSpan={3} className="px-4 py-3 text-[var(--crm-text-muted)]">
+                  Sin movimientos
+                </td>
+              </tr>
+            ) : (
+              txs.map((t) => (
+                <tr key={t.id}>
+                  <td className="text-[var(--crm-text-dim)]">{formatDate(t.occurred_at ?? t.created_at)}</td>
+                  <td className="text-[var(--crm-text)]">{t.notes ?? t.type}</td>
+                  <td className="text-right font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {formatMoney(Number(t.amount), account.currency)}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase text-[var(--crm-text-dim)]">
+          Monto
+          <input className="mgf-input !w-28 text-xs" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </label>
+        <label className="min-w-[8rem] flex-1 flex-col gap-1 text-[10px] font-semibold uppercase text-[var(--crm-text-dim)] flex">
+          Nota
+          <input className="mgf-input text-xs" placeholder="Opcional" value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={addDeposit}
+          className="crm-btn-primary shrink-0 px-4 py-2.5 text-xs"
+        >
           + Depósito
         </button>
-      </motion>
-    </Profile>
+      </div>
+    </div>
   );
-}
-
-function Profile({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={className}>{children}</div>;
-}
-function motion({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={className}>{children}</div>;
 }

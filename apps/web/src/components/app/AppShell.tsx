@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getUser, signOut } from '../../lib/auth';
 import { getAppRole, roleLabel } from '../../lib/session';
+import { isStaffRole } from '../../lib/roles';
+import PwaPrompt from './PwaPrompt';
 import AppProviders from './AppProviders';
 import ChatbotWidget from './ChatbotWidget';
 import ThemeToggle from './ThemeToggle';
 import { NavIcons, type NavIconKey } from './NavIcons';
 
-type NavItem = { href: string; label: string; icon: NavIconKey };
+type NavItem = { href: string; label: string; icon: NavIconKey; staffOnly?: boolean };
 
 type NavGroup = {
   label: string;
@@ -47,9 +49,13 @@ const navGroups: NavGroup[] = [
   {
     label: 'Configuración',
     defaultOpen: false,
-    items: [{ href: '/app/settings', label: 'Ajustes', icon: 'settings' }],
+    items: [
+      { href: '/app/settings', label: 'Ajustes', icon: 'settings' },
+      { href: '/app/users', label: 'Usuarios', icon: 'users', staffOnly: true },
+    ],
   },
 ];
+
 
 function pathMatches(href: string, currentPath: string) {
   if (href === currentPath) return true;
@@ -62,11 +68,13 @@ function Sidebar({
   email,
   roleLabelText,
   onNavigate,
+  showStaffNav,
 }: {
   currentPath: string;
   email: string;
   roleLabelText: string;
   onNavigate?: () => void;
+  showStaffNav: boolean;
 }) {
   const initialOpen = useMemo(() => {
     const map: Record<string, boolean> = {};
@@ -117,6 +125,7 @@ function Sidebar({
               {expanded ? (
                 <ul className="mt-0.5 space-y-0.5">
                   {group.items.map((item) => {
+                    if (item.staffOnly && !showStaffNav) return null;
                     const active = pathMatches(item.href, currentPath);
                     const Icon = NavIcons[item.icon];
                     return (
@@ -162,11 +171,13 @@ export default function AppShell({ children, currentPath }: { children: ReactNod
   const [email, setEmail] = useState<string>('');
   const [roleLabelText, setRoleLabelText] = useState<string>('Usuario');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showStaffNav, setShowStaffNav] = useState(false);
 
   useEffect(() => {
     getUser().then((u) => {
       setEmail(u?.email ?? '');
       setRoleLabelText(roleLabel(getAppRole(u)));
+      setShowStaffNav(isStaffRole(getAppRole(u)));
     });
   }, []);
 
@@ -174,7 +185,7 @@ export default function AppShell({ children, currentPath }: { children: ReactNod
     <AppProviders>
       <div className="min-h-dvh bg-[var(--crm-bg)] font-sans text-[var(--crm-text)]">
         <aside className="crm-sidebar fixed inset-y-0 left-0 z-40 hidden w-[17.5rem] flex-col border-r border-[var(--crm-border)] bg-[var(--crm-sidebar)] lg:flex">
-          <Sidebar currentPath={currentPath} email={email} roleLabelText={roleLabelText} />
+          <Sidebar currentPath={currentPath} email={email} roleLabelText={roleLabelText} showStaffNav={showStaffNav} />
         </aside>
 
         {menuOpen ? (
@@ -191,6 +202,7 @@ export default function AppShell({ children, currentPath }: { children: ReactNod
                 email={email}
                 roleLabelText={roleLabelText}
                 onNavigate={() => setMenuOpen(false)}
+                showStaffNav={showStaffNav}
               />
             </aside>
           </div>
@@ -226,6 +238,7 @@ export default function AppShell({ children, currentPath }: { children: ReactNod
           <main className="flex-1 p-4 lg:p-8">{children}</main>
         </div>
         <ChatbotWidget />
+        <PwaPrompt />
       </div>
     </AppProviders>
   );

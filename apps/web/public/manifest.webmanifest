@@ -1,0 +1,32 @@
+{
+  "name": "QUOTIX",
+  "short_name": "QUOTIX",
+  "description": "Presupuestos, ahorros, cotizaciones y calendario financiero.",
+  "start_url": "/app/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f1f5f9",
+  "theme_color": "#465fff",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/images/brand/quotix-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/brand/mgf-icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

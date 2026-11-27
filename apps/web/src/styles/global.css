@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @source "../**/*.{astro,tsx,ts,jsx,js}";
 @import "./budget-scan-banner.css";
+@import "./chatbot.css";
 
 :root {
   --mgf-crm-radius: 1rem;

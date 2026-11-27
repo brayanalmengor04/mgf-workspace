@@ -11,10 +11,15 @@ const { title = brand, description = 'Centraliza presupuestos, ahorros y cotizac
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#465fff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content={brand} />
     <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>{title}</title>
   </head>
-  <body class="min-h-screen bg-neutral-950 text-neutral-200 antialiased">
+  <body class="min-h-screen font-sans antialiased">
     <slot />
   </body>
 </html>
