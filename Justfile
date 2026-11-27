@@ -59,6 +59,13 @@ supabase-sync-service-role:
 auth-bootstrap-admin:
     .\scripts\supabase\bootstrap-auth-admin.ps1
 
+# Brevo (variables en .env: BREVO_API_KEY, MAIL_FROM_ADDRESS, MAIL_FROM_NAME)
+mail-brevo-probe:
+    .\scripts\mail\brevo-probe.ps1
+
+invite-user email name role='provider':
+    .\scripts\supabase\invite-user.ps1 -Email "{{email}}" -Name "{{name}}" -Role "{{role}}"
+
 # GRANT + RLS para que el CRM Astro lea datos migrados (authenticated + legacy_user_id)
 supabase-apply-crm-rls:
     .\scripts\supabase\apply-crm-rls.ps1

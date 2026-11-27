@@ -7,7 +7,8 @@ GRANT INSERT, UPDATE, DELETE ON TABLE
   public.quotes,
   public.quote_items,
   public.quote_templates,
-  public.savings_transactions
+  public.savings_transactions,
+  public.users
 TO authenticated;
 
 DROP POLICY IF EXISTS crm_insert_budget_plans ON public.budget_plans;
@@ -94,5 +95,15 @@ DROP POLICY IF EXISTS crm_update_quote_templates ON public.quote_templates;
 CREATE POLICY crm_update_quote_templates ON public.quote_templates
   FOR UPDATE TO authenticated
   USING (public.is_crm_staff() OR user_id IS NOT DISTINCT FROM public.jwt_legacy_user_id());
+
+DROP POLICY IF EXISTS crm_insert_users ON public.users;
+CREATE POLICY crm_insert_users ON public.users
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_crm_staff());
+
+DROP POLICY IF EXISTS crm_update_users ON public.users;
+CREATE POLICY crm_update_users ON public.users
+  FOR UPDATE TO authenticated
+  USING (public.is_crm_staff());
 
 COMMIT;

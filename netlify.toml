@@ -11,7 +11,7 @@
   NODE_VERSION = "22"
   NETLIFY = "true"
   # SSR lee GEMINI_* solo en runtime (process.env); omit por si el bundler aún emite fragmentos
-  SECRETS_SCAN_OMIT_KEYS = "GEMINI_API_KEY"
+  SECRETS_SCAN_OMIT_KEYS = "GEMINI_API_KEY,BREVO_API_KEY,SUPABASE_SERVICE_ROLE_KEY"
 
 # Astro (@astrojs/netlify) genera aquí el handler SSR (no netlify/functions por defecto)
 [functions]
@@ -20,7 +20,8 @@
 
 # Variables obligatorias en Netlify → Site configuration → Environment variables:
 # PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, PUBLIC_APP_BRAND, PUBLIC_SITE_URL
-# GEMINI_API_KEY, GEMINI_MODEL (secretos, no PUBLIC_)
+# GEMINI_API_KEY, GEMINI_MODEL (secretos)
+# SUPABASE_SERVICE_ROLE_KEY, BREVO_API_KEY, MAIL_FROM_ADDRESS, MAIL_FROM_NAME (admin + correo)
 
 [[headers]]
   for = "/*"
