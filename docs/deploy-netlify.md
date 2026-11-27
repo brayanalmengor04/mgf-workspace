@@ -6,6 +6,7 @@
 
 1. [netlify.com](https://www.netlify.com) → **Add new site**.
 2. Opción A: **Import from Git** (GitHub) y apunta al repo `mgf-workspace`, rama `feature/supabase-postgres-migration` (Netlify lee `netlify.toml` en la raíz).
+   - **Build settings (UI)**: deja que `netlify.toml` mande, o pon **Base directory** = `apps/web`, **Build** = `npm ci && npm run build`, **Publish** = `dist`. No uses publish `apps/web/dist` desde la raíz del repo (rompe SSR → 404).
 3. Opción B (recomendada si ya usas Actions): sitio vacío **Deploy manually** → copia el **Site ID** (`Site configuration → General`).
 
 ### 2. Secrets en GitHub (`Settings → Secrets and variables → Actions`)

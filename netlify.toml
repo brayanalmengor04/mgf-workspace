@@ -1,16 +1,22 @@
 # QUOTIX — Astro SSR (monorepo: apps/web + types/)
 # Conectar repo en Netlify O desplegar solo con GitHub Actions (ver .github/workflows/netlify-deploy.yml)
 
-# Base = raíz del repo para incluir types/ (imports Supabase)
+# base = apps/web → publish dist + funciones .netlify/* (evita 404 SSR en monorepo)
 [build]
-  command = "cd apps/web && npm ci && npm run build"
-  publish = "apps/web/dist"
+  base = "apps/web"
+  command = "npm ci && npm run build"
+  publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
   NETLIFY = "true"
   # SSR lee GEMINI_* solo en runtime (process.env); omit por si el bundler aún emite fragmentos
   SECRETS_SCAN_OMIT_KEYS = "GEMINI_API_KEY"
+
+# Astro (@astrojs/netlify) genera aquí el handler SSR (no netlify/functions por defecto)
+[functions]
+  directory = ".netlify/functions-internal"
+  node_bundler = "esbuild"
 
 # Variables obligatorias en Netlify → Site configuration → Environment variables:
 # PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, PUBLIC_APP_BRAND, PUBLIC_SITE_URL

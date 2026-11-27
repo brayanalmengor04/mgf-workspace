@@ -1,0 +1,2 @@
+# Fallback si el adaptador no fusiona redirects (SSR QUOTIX en Netlify)
+/* /.netlify/functions/ssr 200
