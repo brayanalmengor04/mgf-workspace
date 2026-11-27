@@ -1,0 +1,11 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QUOTIX">
+  <defs>
+    <linearGradient id="qx-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5b6bff"/>
+      <stop offset="100%" stop-color="#465fff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#qx-bg)"/>
+  <rect x="96" y="96" width="320" height="320" rx="72" fill="#465fff"/>
+  <path d="M176 184h128c56 0 96 36 96 88s-40 88-96 88h-48v56h-80V184zm64 64v112h64c30 0 50-18 50-56s-20-56-50-56h-64z" fill="#ffffff"/>
+</svg>

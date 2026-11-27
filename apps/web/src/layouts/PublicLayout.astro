@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import QuotixHead from '../components/seo/QuotixHead.astro';
 
 const brand = import.meta.env.PUBLIC_APP_BRAND ?? 'QUOTIX';
 const { title = brand, description = 'Centraliza presupuestos, ahorros y cotizaciones.' } = Astro.props;
@@ -14,9 +15,7 @@ const { title = brand, description = 'Centraliza presupuestos, ahorros y cotizac
     <meta name="theme-color" content="#465fff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content={brand} />
-    <link rel="icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <QuotixHead description={description} />
     <title>{title}</title>
   </head>
   <body class="min-h-screen font-sans antialiased">

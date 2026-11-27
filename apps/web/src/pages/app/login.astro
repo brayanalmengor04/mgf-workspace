@@ -1,5 +1,6 @@
 ---
 import LoginForm from '../../components/auth/LoginForm';
+import QuotixHead from '../../components/seo/QuotixHead.astro';
 import '../../styles/global.css';
 
 const brand = import.meta.env.PUBLIC_APP_BRAND ?? 'QUOTIX';
@@ -14,9 +15,8 @@ const description =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Iniciar sesión — {brand}</title>
-    <link rel="icon" href="/favicon.ico" />
-    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#465fff" />
+    <QuotixHead description={description} />
   </head>
   <body class="font-sans antialiased">
     <div class="mgf-auth-shell">
