@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import AppShell from './AppShell';
 import AuthGate from './AuthGate';
 import PageHeader from '../ui/PageHeader';
+import Pagination, { LIST_PAGE_SIZE } from '../ui/Pagination';
 import type { Database } from '../../../../../types/supabase-database.types';
 
 type UserRow = Pick<Database['public']['Tables']['users']['Row'], 'id' | 'name' | 'email' | 'role' | 'is_active' | 'created_at'>;
@@ -43,6 +44,7 @@ export default function UsersView() {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [mailOk, setMailOk] = useState<boolean | null>(null);
+  const [page, setPage] = useState(0);
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
@@ -219,7 +221,7 @@ export default function UsersView() {
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((u) => (
+                      {rows.slice(page * LIST_PAGE_SIZE, (page + 1) * LIST_PAGE_SIZE).map((u) => (
                         <tr key={u.id}>
                           <td className="font-medium text-[var(--crm-text)]">{u.name}</td>
                           <td className="text-[var(--crm-text-muted)]">{u.email}</td>
@@ -257,6 +259,7 @@ export default function UsersView() {
                     </tbody>
                   </table>
                 </div>
+                <Pagination page={page} pageSize={LIST_PAGE_SIZE} total={rows.length} onPageChange={setPage} />
               </div>
 
               {mailOk === false ? (

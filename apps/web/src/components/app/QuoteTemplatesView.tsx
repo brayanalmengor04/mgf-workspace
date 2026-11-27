@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Pagination, { LIST_PAGE_SIZE } from '../ui/Pagination';
 import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../lib/format';
 import { quoteCurrencyLabel, quotePdfLayoutLabel } from '../../lib/quote-labels';
@@ -15,17 +16,25 @@ type Row = Pick<
 export default function QuoteTemplatesView() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
+    const from = page * LIST_PAGE_SIZE;
+    const to = from + LIST_PAGE_SIZE - 1;
     supabase
       .from('quote_templates')
-      .select('id, name, issuer_name, currency, pdf_layout, is_default, is_active, updated_at, primary_color')
+      .select('id, name, issuer_name, currency, pdf_layout, is_default, is_active, updated_at, primary_color', { count: 'exact' })
       .order('name')
-      .then(({ data, error: err }) => {
+      .range(from, to)
+      .then(({ data, error: err, count }) => {
         if (err) setError(err.message);
-        else setRows(data ?? []);
+        else {
+          setRows(data ?? []);
+          setTotal(count ?? 0);
+        }
       });
-  }, []);
+  }, [page]);
 
   return (
     <AuthGate>
@@ -124,6 +133,7 @@ export default function QuoteTemplatesView() {
                 )}
               </tbody>
             </table>
+            <Pagination page={page} pageSize={LIST_PAGE_SIZE} total={total} onPageChange={setPage} />
           </div>
         </div>
       </AppShell>

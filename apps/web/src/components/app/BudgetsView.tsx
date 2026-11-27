@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Pagination, { LIST_PAGE_SIZE } from '../ui/Pagination';
 import { supabase } from '../../lib/supabase';
 import { formatMoney } from '../../lib/format';
 import AppShell from './AppShell';
@@ -21,16 +22,24 @@ export default function BudgetsView() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [paidMap, setPaidMap] = useState<Record<number, { paid: number; total: number; pending: number }>>({});
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     (async () => {
-      const { data, error: err } = await supabase
+      const from = page * LIST_PAGE_SIZE;
+      const to = from + LIST_PAGE_SIZE - 1;
+      const { data, error: err, count } = await supabase
         .from('budget_plans')
-        .select('id, title, budget_number, status, period, net_income, remaining_balance, currency, issued_at, created_at, is_paid')
-        .order('id', { ascending: false });
+        .select('id, title, budget_number, status, period, net_income, remaining_balance, currency, issued_at, created_at, is_paid', {
+          count: 'exact',
+        })
+        .order('id', { ascending: false })
+        .range(from, to);
       if (err) setError(err.message);
       else {
         const list = data ?? [];
+        setTotal(count ?? list.length);
         setRows(list);
         if (list.length) {
           const { data: items } = await supabase
@@ -49,7 +58,7 @@ export default function BudgetsView() {
         }
       }
     })();
-  }, []);
+  }, [page]);
 
   const issued = rows?.filter((r) => r.status === 'issued').length ?? 0;
   const drafts = rows?.filter((r) => r.status === 'draft').length ?? 0;
@@ -88,14 +97,14 @@ export default function BudgetsView() {
             <MiniStat label="Emitidos" value={String(issued)} hint="Comprobantes activos" />
             <MiniStat label="Borradores" value={String(drafts)} hint="Por emitir o revisar" />
             <MiniStat label="Pendiente por pagar" value={formatMoney(pendingSum)} hint={`${pendingCount} ítems sin marcar pagados`} warn />
-            <MiniStat label="Total registrados" value={String(rows?.length ?? 0)} hint="Incluye archivados" />
+            <MiniStat label="Total registrados" value={String(total)} hint="Incluye archivados" />
           </div>
 
           {error ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
               {error}
               <p className="mt-2 text-xs text-red-200/70">
-                Si ves permisos denegados, ejecuta en la raíz: <code className="text-amber-200">just supabase-apply-crm-rls</code>
+                Si ves permisos denegados: <code className="text-amber-200">just supabase-apply-crm-rls-cud</code>
               </p>
             </div>
           ) : null}
@@ -165,6 +174,7 @@ export default function BudgetsView() {
                 </tbody>
               </table>
             </div>
+            <Pagination page={page} pageSize={LIST_PAGE_SIZE} total={total} onPageChange={setPage} />
           </div>
 
         </div>

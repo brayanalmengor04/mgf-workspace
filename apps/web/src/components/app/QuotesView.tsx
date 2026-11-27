@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Pagination, { LIST_PAGE_SIZE } from '../ui/Pagination';
 import { supabase } from '../../lib/supabase';
 import { formatDate, formatMoney } from '../../lib/format';
 import AppShell from './AppShell';
@@ -12,18 +13,26 @@ type Row = Database['public']['Tables']['quotes']['Row'];
 export default function QuotesView() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     (async () => {
-      const { data, error: err } = await supabase
+      const from = page * LIST_PAGE_SIZE;
+      const to = from + LIST_PAGE_SIZE - 1;
+      const { data, error: err, count } = await supabase
         .from('quotes')
-        .select('id, quote_number, recipient_name, status, total, currency, quote_date, issuer_name')
+        .select('id, quote_number, recipient_name, status, total, currency, quote_date, issuer_name', { count: 'exact' })
         .order('quote_date', { ascending: false, nullsFirst: false })
-        .order('id', { ascending: false });
+        .order('id', { ascending: false })
+        .range(from, to);
       if (err) setError(err.message);
-      else setRows(data ?? []);
+      else {
+        setRows(data ?? []);
+        setTotal(count ?? 0);
+      }
     })();
-  }, []);
+  }, [page]);
 
   return (
     <AuthGate>
@@ -94,6 +103,7 @@ export default function QuotesView() {
                 )}
               </tbody>
             </table>
+            <Pagination page={page} pageSize={LIST_PAGE_SIZE} total={total} onPageChange={setPage} />
           </div>
         </div>
       </AppShell>
