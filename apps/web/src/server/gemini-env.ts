@@ -5,6 +5,14 @@ import { fileURLToPath } from 'node:url';
 let cachedKey: string | undefined;
 let cachedModel: string | undefined;
 
+/** Evita que Vite/Netlify inlined la clave en el artefacto del build (solo runtime). */
+function runtimeEnv(name: string): string | undefined {
+  const v = process.env[name];
+  if (typeof v !== 'string') return undefined;
+  const t = v.trim();
+  return t || undefined;
+}
+
 function parseDotEnv(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
@@ -39,30 +47,32 @@ function webRoot(): string {
   return fileURLToPath(new URL('../../..', import.meta.url));
 }
 
-/** Misma clave que Laravel: apps/web/.env, luego raíz del monorepo, luego process.env. */
+function readGeminiFromLocalDotEnv(): { key?: string; model?: string; visionModel?: string } {
+  if (!import.meta.env.DEV) return {};
+
+  const webEnv = readEnvFile(join(webRoot(), '.env'));
+  const rootEnv = readEnvFile(join(repoRoot(), '.env'));
+
+  const key = webEnv.GEMINI_API_KEY?.trim() || rootEnv.GEMINI_API_KEY?.trim();
+  const model = webEnv.GEMINI_MODEL?.trim() || rootEnv.GEMINI_MODEL?.trim();
+  const visionModel = webEnv.GEMINI_VISION_MODEL?.trim() || rootEnv.GEMINI_VISION_MODEL?.trim();
+
+  return { key, model, visionModel };
+}
+
+/** Clave Gemini: solo `process.env` en prod (Netlify runtime). En dev también lee `.env` local. */
 export function getGeminiApiKey(): string | undefined {
   if (cachedKey) return cachedKey;
 
-  const fromMeta = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.GEMINI_API_KEY;
-  const fromProcess = process.env.GEMINI_API_KEY;
-  if (fromMeta?.trim()) {
-    cachedKey = fromMeta.trim();
-    return cachedKey;
-  }
-  if (fromProcess?.trim()) {
-    cachedKey = fromProcess.trim();
+  const fromProcess = runtimeEnv('GEMINI_API_KEY');
+  if (fromProcess) {
+    cachedKey = fromProcess;
     return cachedKey;
   }
 
-  const webEnv = readEnvFile(join(webRoot(), '.env'));
-  if (webEnv.GEMINI_API_KEY?.trim()) {
-    cachedKey = webEnv.GEMINI_API_KEY.trim();
-    return cachedKey;
-  }
-
-  const rootEnv = readEnvFile(join(repoRoot(), '.env'));
-  if (rootEnv.GEMINI_API_KEY?.trim()) {
-    cachedKey = rootEnv.GEMINI_API_KEY.trim();
+  const fromFile = readGeminiFromLocalDotEnv().key;
+  if (fromFile) {
+    cachedKey = fromFile;
     return cachedKey;
   }
 
@@ -72,17 +82,14 @@ export function getGeminiApiKey(): string | undefined {
 export function getGeminiModel(): string {
   if (cachedModel) return cachedModel;
 
-  const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
   const candidates = [
-    metaEnv?.GEMINI_MODEL,
-    process.env.GEMINI_MODEL,
-    readEnvFile(join(webRoot(), '.env')).GEMINI_MODEL,
-    readEnvFile(join(repoRoot(), '.env')).GEMINI_MODEL,
+    runtimeEnv('GEMINI_MODEL'),
+    readGeminiFromLocalDotEnv().model,
   ];
 
   for (const c of candidates) {
-    if (c?.trim()) {
-      cachedModel = c.trim();
+    if (c) {
+      cachedModel = c;
       return cachedModel;
     }
   }
@@ -92,15 +99,13 @@ export function getGeminiModel(): string {
 }
 
 export function getGeminiVisionModel(): string {
-  const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
   const candidates = [
-    metaEnv?.GEMINI_VISION_MODEL,
-    process.env.GEMINI_VISION_MODEL,
-    readEnvFile(join(repoRoot(), '.env')).GEMINI_VISION_MODEL,
+    runtimeEnv('GEMINI_VISION_MODEL'),
+    readGeminiFromLocalDotEnv().visionModel,
     getGeminiModel(),
   ];
   for (const c of candidates) {
-    if (c?.trim()) return c.trim();
+    if (c) return c;
   }
   return 'gemini-2.0-flash';
 }
