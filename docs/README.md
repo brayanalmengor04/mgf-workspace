@@ -10,6 +10,7 @@ Guías del módulo de cotizaciones y del panel Filament.
 | [seo.md](./seo.md) | Metadatos, Open Graph, sitemap y configuración SEO |
 | [justfile-commands.md](./justfile-commands.md) | Comandos `just` para desarrollo con Docker |
 | [railway-deploy.md](./railway-deploy.md) | Deploy automático a Railway vía GitHub Actions |
+| [supabase-cli.md](./supabase-cli.md) | Vincular proyecto Supabase y probar BD con CLI |
 | [correo-produccion.md](./correo-produccion.md) | **Correo en prod:** Brevo, Railway, URLs y troubleshooting |
 | [railway-mail-env.txt](./railway-mail-env.txt) | Variables `MAIL_*` listas para copiar en Railway |
 

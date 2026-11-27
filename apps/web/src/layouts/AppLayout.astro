@@ -1,0 +1,28 @@
+---
+import '../styles/global.css';
+
+const brand = import.meta.env.PUBLIC_APP_BRAND ?? 'QUOTIX';
+const { title = 'Panel' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es" class="light" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} — {brand}</title>
+    <link rel="icon" href="/favicon.ico" />
+    <script is:inline>
+      (function () {
+        var t = localStorage.getItem('quotix-theme') || 'light';
+        document.documentElement.classList.toggle('dark', t === 'dark');
+        document.documentElement.classList.toggle('light', t !== 'dark');
+        document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+      })();
+    </script>
+  </head>
+  <body class="min-h-dvh bg-[var(--crm-bg)] font-sans antialiased text-[var(--crm-text)]">
+    <slot />
+  </body>
+</html>

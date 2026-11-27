@@ -1,0 +1,61 @@
+---
+import LoginForm from '../../components/auth/LoginForm';
+import '../../styles/global.css';
+
+const brand = import.meta.env.PUBLIC_APP_BRAND ?? 'QUOTIX';
+const description =
+  'Centraliza presupuestos, ahorros y cotizaciones en un solo lugar.';
+---
+
+<!doctype html>
+<html lang="es" class="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Iniciar sesión — {brand}</title>
+    <link rel="icon" href="/favicon.ico" />
+  </head>
+  <body class="font-sans antialiased">
+    <div class="mgf-auth-shell">
+      <aside class="mgf-auth-hero">
+        <div class="mgf-auth-grid"></div>
+        <div class="relative z-10 max-w-xl">
+          <div class="mb-5 inline-flex items-center gap-3">
+            <img src="/images/brand/quotix-mark.svg" alt="" class="h-[3.25rem] w-[3.25rem] rounded-2xl shadow-lg shadow-[#465fff]/20 ring-1 ring-[#465fff]/25" />
+            <span class="rounded-full bg-[#465fff]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-indigo-200 ring-1 ring-[#465fff]/25">
+              {brand}
+            </span>
+          </div>
+          <h1 class="mb-3 text-4xl font-extrabold leading-tight tracking-tight text-white lg:text-5xl">
+            Tu control
+            <span class="bg-gradient-to-r from-indigo-200 via-[#465fff] to-indigo-400 bg-clip-text text-transparent">
+              financiero
+            </span>
+            en un solo panel
+          </h1>
+          <p class="max-w-md text-slate-400">{description}</p>
+          <ul class="mt-8 hidden space-y-3 text-sm text-slate-400 lg:block">
+            <li class="flex gap-2">✓ Presupuestos y plantillas</li>
+            <li class="flex gap-2">✓ Ahorros y cotizaciones</li>
+            <li class="flex gap-2">✓ Asistente con contexto de tu negocio</li>
+          </ul>
+        </div>
+      </aside>
+
+      <main class="mgf-auth-panel">
+        <div class="mgf-auth-card">
+          <div class="mb-6 text-center lg:text-left">
+            <img src="/images/brand/quotix-mark.svg" alt="" class="mx-auto mb-4 h-11 w-11 rounded-xl lg:hidden" width="44" height="44" />
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Bienvenido de nuevo</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Ingresa a {brand}</p>
+          </div>
+          <LoginForm client:load />
+          <p class="mt-6 text-center text-xs text-slate-500">
+            <a href="/" class="crm-link">← Volver al inicio</a>
+          </p>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

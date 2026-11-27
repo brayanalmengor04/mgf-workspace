@@ -1,0 +1,20 @@
+LOAD DATABASE
+     FROM PLACEHOLDER_MYSQL_JDBC
+     INTO PLACEHOLDER_PG_JDBC
+
+WITH include drop, create tables, create indexes, reset sequences,
+     workers = 4, concurrency = 1,
+     multiple readers per thread, rows per range = 50000
+
+SET MySQL PARAMETERS
+    net_read_timeout  = '120',
+    net_write_timeout = '120'
+
+CAST type datetime to timestamptz drop default drop not null using zero-dates-to-null,
+     type date drop not null drop default using zero-dates-to-null,
+     type tinyint to boolean using tinyint-to-boolean,
+     type bigint when (= precision 20) to bigserial drop typemod,
+     type bigint to bigint drop typemod,
+     type int when (= precision 11) to serial drop typemod,
+     type int to integer drop typemod,
+     type json to jsonb drop typemod;

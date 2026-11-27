@@ -1,0 +1,24 @@
+/*
+  MySQL → PostgreSQL (Supabase). Ajusta FROM/INTO vía variables en pgloader-migrate.ps1
+*/
+LOAD DATABASE
+     FROM PLACEHOLDER_MYSQL
+     INTO PLACEHOLDER_PG
+
+WITH include drop, create tables, create indexes, reset sequences,
+     workers = 4, concurrency = 1,
+     multiple readers per thread, rows per range = 50000
+
+SET PostgreSQL PARAMETERS
+    maintenance_work_mem to '128MB',
+    work_mem to '12MB',
+    sslmode to 'require'
+
+SET MySQL PARAMETERS
+    net_read_timeout  = '120',
+    net_write_timeout = '120'
+
+CAST type datetime to timestamptz drop default drop not null using zero-dates-to-null,
+     type date drop not null drop default using zero-dates-to-null,
+     type tinyint to boolean using tinyint-to-boolean,
+     type json to jsonb drop typemod;

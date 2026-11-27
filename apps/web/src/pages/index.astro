@@ -1,0 +1,63 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+
+const brand = import.meta.env.PUBLIC_APP_BRAND ?? 'QUOTIX';
+const description =
+  'Centraliza tu control de presupuestos, almacena tus facturas y gestiona cotizaciones en una arquitectura moderna y robusta.';
+---
+
+<PublicLayout title={`${brand} — Seguimiento financiero`} description={description}>
+  <main class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#050505] px-4 py-16 font-sans text-neutral-200 sm:px-6 lg:px-8">
+  <div class="home-grid pointer-events-none absolute inset-0 z-0"></div>
+
+  <div class="relative z-10 mx-auto mt-10 flex w-full max-w-5xl flex-col items-center">
+      <a
+        href="https://brayanalmengordev.netlify.app/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="group mb-8 flex animate-fade-in-up items-center gap-2 rounded-full border border-neutral-800 bg-neutral-900/50 px-4 py-1.5 text-xs font-medium text-neutral-400 backdrop-blur-md transition-all hover:border-amber-500/50 hover:text-amber-400 hover:shadow-lg hover:shadow-amber-500/20"
+      >
+        Desarrollado por Brayan Almengor
+        <span class="transition group-hover:translate-x-0.5">→</span>
+      </a>
+
+      <div class="animate-fade-in-up mb-6 flex flex-col items-center gap-3">
+        <img
+          src="/images/brand/quotix-mark.svg"
+          alt={brand}
+          width="72"
+          height="72"
+          class="h-16 w-16 rounded-2xl shadow-lg shadow-amber-500/25 ring-1 ring-amber-400/30"
+        />
+        <span class="rounded-full bg-amber-500/10 px-4 py-1 text-sm font-bold uppercase tracking-widest text-amber-400 ring-1 ring-inset ring-amber-500/20">
+          {brand}
+        </span>
+      </div>
+
+      <h1 class="animate-fade-in-up mb-6 text-center text-4xl font-extrabold tracking-tight text-white md:text-6xl lg:text-7xl">
+        Sistema de Seguimiento
+        <br class="hidden md:block" />
+        <span class="bg-gradient-to-r from-amber-200 via-amber-400 to-amber-600 bg-clip-text text-transparent">
+          Financiero
+        </span>
+      </h1>
+
+      <p class="mb-10 max-w-2xl text-center text-lg leading-relaxed text-neutral-400 md:text-xl">{description}</p>
+
+      <div class="animate-fade-in-up mb-16 flex w-full flex-col items-center gap-4 sm:w-auto sm:flex-row">
+        <a
+          href="/app/login"
+          class="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-8 py-3.5 text-sm font-bold text-neutral-950 shadow-xl shadow-amber-500/25 transition-all hover:-translate-y-0.5 hover:bg-amber-400 sm:w-auto"
+        >
+          Iniciar sesión
+        </a>
+        <a
+          href="/app/dashboard"
+          class="flex w-full items-center justify-center rounded-xl border border-neutral-700 bg-neutral-900/40 px-8 py-3.5 text-sm font-semibold text-neutral-300 backdrop-blur transition hover:border-[#465fff]/50 hover:text-white sm:w-auto"
+        >
+          Ir al panel
+        </a>
+      </div>
+    </div>
+  </main>
+</PublicLayout>

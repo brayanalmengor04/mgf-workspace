@@ -1,23 +1,9 @@
 {
-    "$schema": "https://www.schemastore.org/package.json",
-    "private": true,
-    "type": "module",
-    "scripts": {
-        "build": "vite build",
-        "dev": "vite",
-        "pwa:icons": "node scripts/generate-pwa-icons.mjs",
-        "lottie:budget-scan": "python scripts/generate-budget-scan-lottie.py",
-        "pen:assets": "node scripts/prepare-budget-scan-pen-assets.mjs",
-        "video:remove-bg": "node scripts/remove-video-background.mjs"
-    },
-    "devDependencies": {
-        "@tailwindcss/vite": "^4.0.0",
-        "laravel-vite-plugin": "^3.1",
-        "sharp": "^0.34.5",
-        "tailwindcss": "^4.0.0",
-        "vite": "^8.0.0"
-    },
-    "dependencies": {
-        "echarts": "^6.1.0"
-    }
+  "private": true,
+  "name": "mgf-workspace",
+  "scripts": {
+    "dev": "npm run dev --prefix apps/web",
+    "build": "npm run build --prefix apps/web",
+    "preview": "npm run preview --prefix apps/web"
+  }
 }

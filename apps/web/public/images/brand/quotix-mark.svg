@@ -1,0 +1,11 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QUOTIX">
+  <defs>
+    <linearGradient id="qx-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5b6bff"/>
+      <stop offset="100%" stop-color="#465fff"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#qx-bg)"/>
+  <path d="M40 38h32c14 0 24 9 24 22s-10 22-24 22H56v14H40V38zm16 16v28h16c7.5 0 12.5-4.5 12.5-14S79.5 54 72 54H56z" fill="#ffffff"/>
+  <text x="64" y="108" text-anchor="middle" font-family="ui-sans-serif, system-ui, Segoe UI, sans-serif" font-weight="800" font-size="10.5" letter-spacing="3.2" fill="#e0e7ff">QUOTIX</text>
+</svg>

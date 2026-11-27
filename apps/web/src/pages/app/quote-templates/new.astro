@@ -1,0 +1,10 @@
+---
+import AppLayout from '../../../layouts/AppLayout.astro';
+import QuoteTemplateWizard from '../../../components/app/QuoteTemplateWizard';
+
+export const prerender = false;
+---
+
+<AppLayout title="Nueva plantilla de cotización">
+  <QuoteTemplateWizard client:load />
+</AppLayout>

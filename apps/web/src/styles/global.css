@@ -1,0 +1,223 @@
+@import "tailwindcss";
+@source "../**/*.{astro,tsx,ts,jsx,js}";
+@import "./budget-scan-banner.css";
+
+:root {
+  --mgf-crm-radius: 1rem;
+  --mgf-crm-card-bg: #ffffff;
+  --mgf-crm-card-border: #e2e8f0;
+  --mgf-crm-muted: #64748b;
+  --mgf-crm-heading: #0f172a;
+  --mgf-crm-accent: #465fff;
+  --mgf-crm-success: #10b981;
+  --mgf-crm-warning: #f59e0b;
+  --mgf-crm-danger: #ef4444;
+}
+
+html.dark {
+  --mgf-crm-card-bg: #111827;
+  --mgf-crm-card-border: #1f2937;
+  --mgf-crm-muted: #94a3b8;
+  --mgf-crm-heading: #f8fafc;
+}
+
+@theme {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-mgf-primary: #465fff;
+  --color-mgf-primary-hover: #3648f5;
+  --color-mgf-surface: #050505;
+  --color-mgf-panel: #0b1220;
+  --color-mgf-sidebar: #0f172a;
+  --color-amber-glow: #f59e0b;
+}
+
+/* CRM shell — dark */
+html.dark {
+  --crm-bg: #050505;
+  --crm-sidebar: #0f172a;
+  --crm-header: rgb(11 18 32 / 0.85);
+  --crm-surface: #0b1220;
+  --crm-surface-elevated: #111827;
+  --crm-border: rgb(255 255 255 / 0.06);
+  --crm-text: #f1f5f9;
+  --crm-text-muted: #94a3b8;
+  --crm-text-dim: #64748b;
+}
+
+/* CRM shell — light (Filament prod) */
+html.light,
+:root {
+  --crm-bg: #f1f5f9;
+  --crm-sidebar: #ffffff;
+  --crm-header: rgb(255 255 255 / 0.9);
+  --crm-surface: #ffffff;
+  --crm-surface-elevated: #ffffff;
+  --crm-border: rgb(15 23 42 / 0.08);
+  --crm-text: #0f172a;
+  --crm-text-muted: #475569;
+  --crm-text-dim: #64748b;
+}
+
+html.light .mgf-sidebar-link {
+  @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+}
+
+html.light .mgf-sidebar-link--active {
+  @apply bg-[var(--color-mgf-primary)]/10 text-slate-900 ring-[var(--color-mgf-primary)]/25;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("https://fonts.bunny.net/instrument-sans/files/instrument-sans-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("https://fonts.bunny.net/instrument-sans/files/instrument-sans-latin-600-normal.woff2") format("woff2");
+}
+
+@layer components {
+  .home-grid {
+    background-image:
+      linear-gradient(to right, rgb(79 79 79 / 0.18) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(79 79 79 / 0.18) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 70%, transparent 110%);
+  }
+
+  .mgf-auth-shell {
+    @apply grid min-h-dvh w-full bg-[#020617];
+  }
+
+  @media (min-width: 1024px) {
+    .mgf-auth-shell {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+  }
+
+  .mgf-auth-hero {
+    @apply relative hidden flex-col justify-center gap-6 overflow-hidden p-10 text-slate-50 lg:flex lg:min-h-dvh;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(70, 95, 255, 0.22), transparent 45%),
+      radial-gradient(circle at 80% 70%, rgba(99, 102, 241, 0.14), transparent 40%),
+      linear-gradient(160deg, #0f172a 0%, #020617 55%, #111827 100%);
+  }
+
+  .mgf-auth-grid {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    opacity: 0.35;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(circle at center, black, transparent 78%);
+  }
+
+  .mgf-auth-panel {
+    @apply flex min-h-dvh items-center justify-center bg-slate-50 px-5 py-8 dark:bg-[#0b1220] lg:p-10;
+    background:
+      radial-gradient(circle at top right, rgba(70, 95, 255, 0.08), transparent 35%),
+      #f8fafc;
+  }
+
+  .dark .mgf-auth-panel {
+    background: #0b1220;
+  }
+
+  .mgf-auth-card {
+    @apply w-full max-w-md rounded-[1.35rem] border border-slate-200/80 bg-white p-7 shadow-xl shadow-slate-900/10 dark:border-slate-700/40 dark:bg-slate-900/95;
+  }
+
+  .mgf-input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[var(--color-mgf-primary)] focus:ring-2 focus:ring-[var(--color-mgf-primary)]/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100;
+  }
+
+  .mgf-btn-primary {
+    @apply w-full rounded-xl bg-[var(--color-mgf-primary)] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[var(--color-mgf-primary)]/25 transition hover:-translate-y-px hover:bg-[var(--color-mgf-primary-hover)] disabled:opacity-60;
+  }
+
+  .crm-btn-primary {
+    @apply rounded-xl bg-[var(--color-mgf-primary)] font-bold text-white shadow-lg shadow-[var(--color-mgf-primary)]/20 transition hover:bg-[var(--color-mgf-primary-hover)] disabled:opacity-40;
+  }
+
+  .crm-link {
+    @apply text-[var(--color-mgf-primary)] hover:text-[var(--color-mgf-primary-hover)];
+  }
+
+  .mgf-sidebar-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--crm-text-muted)] transition hover:bg-slate-100 hover:text-[var(--crm-text)];
+  }
+
+  html.dark .mgf-sidebar-link {
+    @apply text-slate-400 hover:bg-white/5 hover:text-white;
+  }
+
+  .mgf-sidebar-link--active {
+    @apply bg-[var(--color-mgf-primary)]/12 text-[var(--crm-text)] ring-1 ring-[var(--color-mgf-primary)]/25;
+  }
+
+  html.dark .mgf-sidebar-link--active {
+    @apply text-white;
+  }
+
+  .mgf-table thead {
+    @apply bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:bg-white/[0.03] dark:text-slate-500;
+  }
+
+  .mgf-table tbody tr {
+    @apply border-t border-[var(--crm-border)];
+  }
+
+  .mgf-table th {
+    @apply px-4 py-3;
+  }
+
+  .mgf-table td {
+    @apply px-4 py-3;
+  }
+
+  .crm-card {
+    @apply rounded-2xl border border-[var(--crm-border)] bg-[var(--crm-surface)] shadow-sm;
+  }
+
+  .crm-nav-group-btn:hover {
+    @apply bg-slate-100 dark:bg-white/5;
+  }
+
+  .crm-sidebar {
+    @apply flex h-dvh max-h-dvh;
+  }
+
+  .crm-nav-item {
+    @apply rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--crm-text-muted)] transition hover:bg-slate-100 hover:text-[var(--crm-text)] dark:hover:bg-white/5 dark:hover:text-white;
+  }
+
+  .crm-nav-item--active {
+    @apply bg-[var(--color-mgf-primary)]/10 font-semibold text-[var(--color-mgf-primary)] hover:bg-[var(--color-mgf-primary)]/15 hover:text-[var(--color-mgf-primary)];
+  }
+}
+
+@layer utilities {
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out both;
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

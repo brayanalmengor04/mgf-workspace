@@ -1,0 +1,52 @@
+name: Deploy QUOTIX (Astro) to Railway
+
+on:
+  push:
+    branches:
+      - feature/supabase-postgres-migration
+  workflow_dispatch:
+
+env:
+  RAILWAY_SERVICE: quotix-web
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          PUBLIC_APP_BRAND: QUOTIX
+          PUBLIC_SUPABASE_URL: https://example.supabase.co
+          PUBLIC_SUPABASE_ANON_KEY: placeholder
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: ghcr.io/railwayapp/cli:latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Railway
+        run: |
+          railway --version
+          railway up --service="${{ env.RAILWAY_SERVICE }}" --ci -m "astro@${{ github.sha }}"
+        working-directory: .

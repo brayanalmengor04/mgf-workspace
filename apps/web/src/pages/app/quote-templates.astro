@@ -1,0 +1,10 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import QuoteTemplatesView from '../../components/app/QuoteTemplatesView';
+
+export const prerender = false;
+---
+
+<AppLayout title="Plantillas de cotización">
+  <QuoteTemplatesView client:load />
+</AppLayout>

@@ -1,0 +1,13 @@
+---
+import AppLayout from '../../../layouts/AppLayout.astro';
+import QuoteDetailView from '../../../components/app/QuoteDetailView';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+const quoteId = Number(id);
+---
+
+<AppLayout title="Cotización">
+  <QuoteDetailView client:load quoteId={quoteId} />
+</AppLayout>

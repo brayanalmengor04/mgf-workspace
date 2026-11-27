@@ -1,0 +1,60 @@
+name: Deploy QUOTIX to Netlify
+
+on:
+  push:
+    branches:
+      - feature/supabase-postgres-migration
+      - main
+    paths:
+      - 'apps/web/**'
+      - 'types/**'
+      - 'netlify.toml'
+      - '.github/workflows/netlify-deploy.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-quotix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install & build
+        working-directory: apps/web
+        env:
+          NETLIFY: true
+          PUBLIC_APP_BRAND: QUOTIX
+          PUBLIC_SITE_URL: ${{ secrets.NETLIFY_PUBLIC_SITE_URL }}
+          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy to Netlify
+        uses: nwtgck/actions-netlify@v3.0
+        with:
+          publish-dir: ./apps/web/dist
+          production-branch: feature/supabase-postgres-migration
+          production-deploy: ${{ github.ref == 'refs/heads/feature/supabase-postgres-migration' || github.ref == 'refs/heads/main' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-message: 'astro@${{ github.sha }}'
+          enable-commit-comment: false
+          enable-pull-request-comment: true
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
