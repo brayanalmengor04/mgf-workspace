@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../../../../../../types/supabase-database.types';
-import { renderBudgetHtml } from '../../../../server/pdf/budget-document';
-import { htmlToPdfBuffer, pdfResponse } from '../../../../server/pdf/html-to-pdf';
+import { renderBudgetPdf } from '../../../../server/pdf/budget-pdf';
+import { pdfError, pdfResponse } from '../../../../server/pdf/pdf-response';
 
 export const prerender = false;
 
@@ -10,7 +10,7 @@ export const GET: APIRoute = async ({ params, request, url }) => {
   const id = Number(params.id);
   if (!Number.isFinite(id)) return new Response('ID inválido', { status: 400 });
 
-  const wantHtml = url.searchParams.get('format') === 'html';
+  const disposition = url.searchParams.get('disposition') === 'inline' ? 'inline' : 'attachment';
 
   const authHeader = request.headers.get('Authorization');
   const anon = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
@@ -27,23 +27,12 @@ export const GET: APIRoute = async ({ params, request, url }) => {
 
   const { data: items } = await userClient.from('budget_plan_items').select('*').eq('budget_plan_id', id).order('sort_order');
 
-  const html = renderBudgetHtml(plan, items ?? []);
-
-  if (wantHtml) {
-    return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-  }
-
   try {
-    const pdf = await htmlToPdfBuffer(html);
+    const pdf = await renderBudgetPdf(plan, items ?? []);
     const filename = `${plan.budget_number || `presupuesto-${id}`}.pdf`;
-    return pdfResponse(pdf, filename);
+    return pdfResponse(pdf, filename, disposition);
   } catch (err) {
     console.error('[pdf] budget render failed', err);
-    return new Response(html, {
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'X-Pdf-Fallback': '1',
-      },
-    });
+    return pdfError('No se pudo generar el PDF del presupuesto');
   }
 };

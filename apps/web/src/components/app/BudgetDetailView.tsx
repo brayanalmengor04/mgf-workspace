@@ -4,7 +4,7 @@ import { formatDate, formatMoney } from '../../lib/format';
 import { computePlanMetrics, persistPlanTotals } from '../../lib/budget-metrics';
 import { buildBudgetWhatsAppMessage } from '../../lib/budget-share';
 import { whatsAppLinks } from '../../lib/whatsapp';
-import { openBudgetPdf } from '../../lib/open-budget-pdf';
+import { downloadBudgetPdf, viewBudgetPdf } from '../../lib/open-budget-pdf';
 import AppShell from './AppShell';
 import AuthGate from './AuthGate';
 import StatusBadge from '../ui/StatusBadge';
@@ -151,7 +151,10 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
                 >
                   Emitir
                 </button>
-                <button type="button" onClick={() => openBudgetPdf(plan.id)} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]">
+                <button type="button" onClick={() => viewBudgetPdf(plan.id)} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]">
+                  Ver PDF
+                </button>
+                <button type="button" onClick={() => downloadBudgetPdf(plan.id)} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]">
                   Descargar PDF
                 </button>
               </div>

@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { formatMoney } from '../../lib/format';
 import { buildQuoteWhatsAppMessage } from '../../lib/budget-share';
 import { whatsAppLinks } from '../../lib/whatsapp';
-import { openQuotePdf } from '../../lib/open-document-pdf';
+import { downloadQuotePdf, viewQuotePdf } from '../../lib/open-document-pdf';
 import AppShell from './AppShell';
 import AuthGate from './AuthGate';
 import StatusBadge from '../ui/StatusBadge';
@@ -28,7 +28,8 @@ export default function QuoteDetailView({ quoteId }: { quoteId: number }) {
     })();
   }, [quoteId]);
 
-  const openPdf = () => openQuotePdf(quoteId);
+  const viewPdf = () => viewQuotePdf(quoteId);
+  const downloadPdf = () => downloadQuotePdf(quoteId);
 
   if (!quote) {
     return (
@@ -54,8 +55,11 @@ export default function QuoteDetailView({ quoteId }: { quoteId: number }) {
               <StatusBadge status={quote.status} />
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={openPdf} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold">
-                PDF
+              <button type="button" onClick={viewPdf} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold">
+                Ver PDF
+              </button>
+              <button type="button" onClick={downloadPdf} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold">
+                Descargar PDF
               </button>
               <button
                 type="button"

@@ -1,1 +1,1 @@
-export { openBudgetPdf } from './open-document-pdf';
+export { downloadBudgetPdf, viewBudgetPdf } from './open-document-pdf';

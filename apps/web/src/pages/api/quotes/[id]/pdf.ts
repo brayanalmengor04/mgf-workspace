@@ -1,14 +1,14 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../../../../../../types/supabase-database.types';
-import { renderQuoteHtml } from '../../../../server/pdf/quote-document';
-import { htmlToPdfBuffer, pdfResponse } from '../../../../server/pdf/html-to-pdf';
+import { renderQuotePdf } from '../../../../server/pdf/quote-pdf';
+import { pdfError, pdfResponse } from '../../../../server/pdf/pdf-response';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ params, request, url }) => {
   const id = Number(params.id);
-  const wantHtml = url.searchParams.get('format') === 'html';
+  const disposition = url.searchParams.get('disposition') === 'inline' ? 'inline' : 'attachment';
 
   const authHeader = request.headers.get('Authorization');
   const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
@@ -30,20 +30,12 @@ export const GET: APIRoute = async ({ params, request, url }) => {
     primaryColor = tpl?.primary_color ?? null;
   }
 
-  const html = renderQuoteHtml(quote, items ?? [], { primaryColor });
-
-  if (wantHtml) {
-    return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-  }
-
   try {
-    const pdf = await htmlToPdfBuffer(html);
+    const pdf = await renderQuotePdf(quote, items ?? [], { primaryColor });
     const filename = `${quote.quote_number || `cotizacion-${id}`}.pdf`;
-    return pdfResponse(pdf, filename);
+    return pdfResponse(pdf, filename, disposition);
   } catch (err) {
     console.error('[pdf] quote render failed', err);
-    return new Response(html, {
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Pdf-Fallback': '1' },
-    });
+    return pdfError('No se pudo generar el PDF de la cotización');
   }
 };

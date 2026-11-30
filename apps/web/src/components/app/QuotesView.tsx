@@ -6,6 +6,7 @@ import AppShell from './AppShell';
 import AuthGate from './AuthGate';
 import PageHeader from '../ui/PageHeader';
 import StatusBadge from '../ui/StatusBadge';
+import { downloadQuotePdf, viewQuotePdf } from '../../lib/open-document-pdf';
 import type { Database } from '../../../../../types/supabase-database.types';
 
 type Row = Database['public']['Tables']['quotes']['Row'];
@@ -66,18 +67,19 @@ export default function QuotesView() {
                   <th>Estado</th>
                   <th className="text-right">Total</th>
                   <th>Fecha</th>
+                  <th className="text-right">PDF</th>
                 </tr>
               </thead>
               <tbody>
                 {rows === null ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-[var(--crm-text-dim)]">
+                    <td colSpan={6} className="py-12 text-center text-[var(--crm-text-dim)]">
                       Cargando…
                     </td>
                   </tr>
                 ) : rows.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-[var(--crm-text-dim)]">
+                    <td colSpan={6} className="py-12 text-center text-[var(--crm-text-dim)]">
                       Sin cotizaciones.
                     </td>
                   </tr>
@@ -98,6 +100,14 @@ export default function QuotesView() {
                         {formatMoney(Number(r.total), r.currency)}
                       </td>
                       <td className="text-[var(--crm-text-dim)]">{formatDate(r.quote_date)}</td>
+                      <td className="text-right">
+                        <button type="button" className="mr-3 text-xs font-bold text-[var(--crm-text-muted)] hover:text-[var(--crm-text)]" onClick={() => viewQuotePdf(r.id)}>
+                          Ver
+                        </button>
+                        <button type="button" className="text-xs font-bold text-[var(--crm-text-muted)] hover:text-[var(--crm-text)]" onClick={() => downloadQuotePdf(r.id)}>
+                          Descargar
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}

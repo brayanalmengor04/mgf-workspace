@@ -5,6 +5,7 @@
 scripts/supabase/pgloader.jar
 apps/web/node_modules
 apps/web/dist
+apps/web/.netlify
 apps/web/.env
 .env.backup
 .env.production

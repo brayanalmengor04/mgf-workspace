@@ -6,7 +6,7 @@ import AppShell from './AppShell';
 import AuthGate from './AuthGate';
 import PageHeader from '../ui/PageHeader';
 import StatusBadge from '../ui/StatusBadge';
-import { openBudgetPdf } from '../../lib/open-budget-pdf';
+import { downloadBudgetPdf, viewBudgetPdf } from '../../lib/open-budget-pdf';
 import type { Database } from '../../../../../types/supabase-database.types';
 
 type Row = Database['public']['Tables']['budget_plans']['Row'];
@@ -164,8 +164,11 @@ export default function BudgetsView() {
                           <a href={`/app/budgets/${r.id}`} className="mr-3 text-xs font-bold text-[var(--color-mgf-primary)]">
                             Abrir
                           </a>
-                          <button type="button" className="text-xs font-bold text-[var(--crm-text-muted)] hover:text-[var(--crm-text)]" onClick={() => openBudgetPdf(r.id)}>
-                            PDF
+                          <button type="button" className="mr-3 text-xs font-bold text-[var(--crm-text-muted)] hover:text-[var(--crm-text)]" onClick={() => viewBudgetPdf(r.id)}>
+                            Ver PDF
+                          </button>
+                          <button type="button" className="text-xs font-bold text-[var(--crm-text-muted)] hover:text-[var(--crm-text)]" onClick={() => downloadBudgetPdf(r.id)}>
+                            Descargar
                           </button>
                         </td>
                       </tr>

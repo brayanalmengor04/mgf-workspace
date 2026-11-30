@@ -24,9 +24,10 @@ function dataUriFromPublic(relativePath: string): string | null {
 }
 
 export function pdfBrandingViewData(documentType?: 'budget' | 'quote') {
-  const brand = (import.meta.env.PUBLIC_APP_BRAND as string | undefined) ?? 'QUOTIX';
+  const env = import.meta.env ?? {};
+  const brand = (env.PUBLIC_APP_BRAND as string | undefined) ?? 'QUOTIX';
   const segments = brand.trim().split(/\s+/);
-  const appUrl = (import.meta.env.PUBLIC_SITE_URL as string | undefined) ?? 'https://quotix.app';
+  const appUrl = (env.PUBLIC_SITE_URL as string | undefined) ?? 'https://quotix.app';
   const displayHost = (() => {
     try {
       return new URL(appUrl).host || appUrl;
@@ -39,11 +40,12 @@ export function pdfBrandingViewData(documentType?: 'budget' | 'quote') {
     appBrand: brand,
     appBrandPrimary: segments[0] ?? brand,
     appBrandSecondary: segments[1] ?? null,
-    appIconDataUri: dataUriFromPublic('images/brand/mgf-pdf-icon.svg'),
-    appIconLightDataUri: dataUriFromPublic('images/brand/mgf-pdf-icon-light.svg'),
+    appIconDataUri:
+      dataUriFromPublic('images/brand/quotix-mark.svg') ?? dataUriFromPublic('images/brand/mgf-pdf-icon.svg'),
+    appIconLightDataUri: dataUriFromPublic('images/brand/quotix-mark.svg') ?? dataUriFromPublic('images/brand/mgf-pdf-icon-light.svg'),
     appLogoDataUri:
-      dataUriFromPublic('images/brand/mgf-pdf-wordmark.svg') ??
       dataUriFromPublic('images/brand/quotix-logo.svg') ??
+      dataUriFromPublic('images/brand/mgf-pdf-wordmark.svg') ??
       dataUriFromPublic('images/brand/mgf-logo.svg'),
     githubIconDataUri: GITHUB_ICON,
     developerName: 'Brayan Almengor',
