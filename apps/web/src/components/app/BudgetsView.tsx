@@ -160,6 +160,9 @@ export default function BudgetsView() {
                           <a href={`/app/budgets/${r.id}`} className="mr-3 text-xs font-bold text-[var(--color-mgf-primary)]">
                             Abrir
                           </a>
+                          <a href={`/app/budgets/${r.id}#edit`} className="mr-3 text-xs font-bold text-[var(--crm-text-muted)] hover:text-[var(--crm-text)]">
+                            Editar
+                          </a>
                           <button type="button" className="mr-3 text-xs font-bold text-[var(--crm-text-muted)] hover:text-[var(--crm-text)]" onClick={() => viewBudgetPdf(r.id)}>
                             Ver PDF
                           </button>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { formatDate, formatMoney } from '../../lib/format';
-import { budgetCategoryLabel, budgetPeriodLabel } from '../../lib/budget-labels';
+import { BUDGET_PERIOD_OPTIONS, budgetCategoryLabel, budgetPeriodLabel } from '../../lib/budget-labels';
 import { computePlanMetrics, persistPlanTotals } from '../../lib/budget-metrics';
 import { buildBudgetWhatsAppMessage } from '../../lib/budget-share';
 import { whatsAppLinks } from '../../lib/whatsapp';
@@ -37,11 +37,32 @@ function dateInputToIso(value: string): string {
   return new Date(y, m - 1, day, 12, 0, 0, 0).toISOString();
 }
 
+type PlanEditForm = {
+  title: string;
+  subtitle: string;
+  period: string;
+  net_income: string;
+  currency: string;
+  income_notes: string;
+  footer_notes: string;
+  primary_color: string;
+  reference_date: string;
+};
+
+type ItemDraft = {
+  concept: string;
+  amount: string;
+  category_type: string;
+  notes: string;
+};
+
 export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
-  const [tab, setTab] = useState<'summary' | 'items' | 'share'>('summary');
+  const [tab, setTab] = useState<'summary' | 'edit' | 'items' | 'share'>('edit');
+  const [planForm, setPlanForm] = useState<PlanEditForm | null>(null);
+  const [itemDrafts, setItemDrafts] = useState<Record<number, ItemDraft>>({});
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [waPhone, setWaPhone] = useState('');
@@ -61,17 +82,144 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
     setPlan(p ?? null);
     setItems(its ?? []);
     setTemplates(tpl ?? []);
+    if (p) {
+      setPlanForm({
+        title: p.title,
+        subtitle: p.subtitle ?? '',
+        period: p.period,
+        net_income: String(p.net_income),
+        currency: p.currency,
+        income_notes: p.income_notes ?? '',
+        footer_notes: p.footer_notes ?? '',
+        primary_color: p.primary_color ?? '#465fff',
+        reference_date: toDateInput(p.issued_at ?? p.created_at),
+      });
+    }
+    if (its?.length) {
+      const drafts: Record<number, ItemDraft> = {};
+      for (const it of its) {
+        drafts[it.id] = {
+          concept: it.concept,
+          amount: String(it.amount),
+          category_type: it.category_type,
+          notes: it.notes ?? '',
+        };
+      }
+      setItemDrafts(drafts);
+    } else {
+      setItemDrafts({});
+    }
   }, [budgetId]);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.location.hash === '#edit') setTab('edit');
+    const onHash = () => {
+      if (window.location.hash === '#edit') setTab('edit');
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   const metrics = useMemo(() => (plan ? computePlanMetrics(plan, items) : null), [plan, items]);
 
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
+  };
+
+  const recalcItemPercentages = async (netIncome: number, nextItems: Item[]) => {
+    for (const it of nextItems) {
+      const pct = netIncome > 0 ? (Number(it.amount) / netIncome) * 100 : 0;
+      await supabase.from('budget_plan_items').update({ percentage: pct }).eq('id', it.id);
+    }
+  };
+
+  const savePlanForm = async () => {
+    if (!plan || !planForm) return;
+    const income = parseFloat(planForm.net_income);
+    if (!planForm.title.trim()) {
+      notify('El título es obligatorio.');
+      return;
+    }
+    if (!Number.isFinite(income) || income < 0) {
+      notify('Ingreso neto inválido.');
+      return;
+    }
+    setBusy(true);
+    const refDate = dateInputToIso(planForm.reference_date);
+    const { error } = await supabase
+      .from('budget_plans')
+      .update({
+        title: planForm.title.trim(),
+        subtitle: planForm.subtitle.trim() || null,
+        period: planForm.period,
+        net_income: income,
+        currency: planForm.currency,
+        income_notes: planForm.income_notes.trim() || null,
+        footer_notes: planForm.footer_notes.trim() || null,
+        primary_color: planForm.primary_color.trim() || '#465fff',
+        issued_at: refDate,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', plan.id);
+    if (error) {
+      setBusy(false);
+      notify(error.message.includes('row-level') ? 'Sin permiso para editar este presupuesto.' : error.message);
+      return;
+    }
+    const { data: its } = await supabase.from('budget_plan_items').select('*').eq('budget_plan_id', plan.id);
+    if (its) {
+      await recalcItemPercentages(income, its);
+      await syncTotals(its, income);
+    }
+    setBusy(false);
+    notify('Presupuesto guardado');
+    await load();
+  };
+
+  const saveItemDraft = async (itemId: number) => {
+    if (!plan) return;
+    const draft = itemDrafts[itemId];
+    const item = items.find((i) => i.id === itemId);
+    if (!draft || !item) return;
+    const concept = draft.concept.trim();
+    const amount = parseFloat(draft.amount);
+    if (!concept) {
+      notify('El concepto no puede estar vacío.');
+      return;
+    }
+    if (!Number.isFinite(amount) || amount < 0) {
+      notify('Monto inválido.');
+      return;
+    }
+    const income = Number(plan.net_income);
+    const { error } = await supabase
+      .from('budget_plan_items')
+      .update({
+        concept,
+        amount,
+        category_type: draft.category_type,
+        notes: draft.notes.trim() || null,
+        percentage: income > 0 ? (amount / income) * 100 : 0,
+      })
+      .eq('id', itemId);
+    if (error) {
+      notify(error.message);
+      return;
+    }
+    notify('Partida actualizada');
+    await load();
+    const { data: its } = await supabase.from('budget_plan_items').select('*').eq('budget_plan_id', plan.id);
+    if (its) await syncTotals(its, income);
+  };
+
+  const patchItemDraft = (itemId: number, patch: Partial<ItemDraft>) => {
+    setItemDrafts((prev) => ({ ...prev, [itemId]: { ...prev[itemId], ...patch } }));
   };
 
   const syncTotals = async (nextItems: Item[], netIncome: number) => {
@@ -265,6 +413,13 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
                 <button type="button" onClick={() => downloadBudgetPdf(plan.id)} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]">
                   Descargar PDF
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('edit')}
+                  className="rounded-lg border border-[var(--color-mgf-primary)] bg-[var(--color-mgf-primary)]/10 px-3 py-1 text-xs font-bold text-[var(--color-mgf-primary)]"
+                >
+                  Editar
+                </button>
               </div>
             </div>
             {metrics ? (
@@ -278,7 +433,7 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
           </header>
 
           <nav className="flex gap-1 rounded-xl border border-[var(--crm-border)] bg-[var(--crm-surface)] p-1">
-            {(['summary', 'items', 'share'] as const).map((t) => (
+            {(['edit', 'summary', 'items', 'share'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -287,10 +442,97 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
                   tab === t ? 'bg-[var(--color-mgf-primary)] text-white' : 'text-[var(--crm-text-muted)]'
                 }`}
               >
-                {t === 'summary' ? 'Resumen' : t === 'items' ? 'Partidas' : 'Compartir'}
+                {t === 'edit' ? 'Editar' : t === 'summary' ? 'Resumen' : t === 'items' ? 'Partidas' : 'Compartir'}
               </button>
             ))}
           </nav>
+
+          {tab === 'edit' && planForm ? (
+            <section className="crm-card space-y-4 p-6">
+              <div>
+                <h2 className="font-semibold text-[var(--crm-text)]">Datos del presupuesto</h2>
+                <p className="mt-1 text-xs text-[var(--crm-text-muted)]">
+                  Puedes editar en cualquier momento. Si está emitido, el PDF usará estos valores actualizados.
+                </p>
+              </div>
+              <label className="block text-sm">
+                <span className="text-[var(--crm-text-muted)]">Título</span>
+                <input className="mgf-input mt-1" value={planForm.title} onChange={(e) => setPlanForm((s) => (s ? { ...s, title: e.target.value } : s))} />
+              </label>
+              <label className="block text-sm">
+                <span className="text-[var(--crm-text-muted)]">Subtítulo</span>
+                <input className="mgf-input mt-1" value={planForm.subtitle} onChange={(e) => setPlanForm((s) => (s ? { ...s, subtitle: e.target.value } : s))} />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm">
+                  <span className="text-[var(--crm-text-muted)]">Periodo</span>
+                  <select className="mgf-input mt-1" value={planForm.period} onChange={(e) => setPlanForm((s) => (s ? { ...s, period: e.target.value } : s))}>
+                    {BUDGET_PERIOD_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-sm">
+                  <span className="text-[var(--crm-text-muted)]">Fecha del presupuesto</span>
+                  <input
+                    type="date"
+                    className="mgf-input mt-1"
+                    value={planForm.reference_date}
+                    onChange={(e) => setPlanForm((s) => (s ? { ...s, reference_date: e.target.value } : s))}
+                  />
+                </label>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="block text-sm sm:col-span-2">
+                  <span className="text-[var(--crm-text-muted)]">Salario neto (ingreso)</span>
+                  <input
+                    className="mgf-input mt-1"
+                    inputMode="decimal"
+                    value={planForm.net_income}
+                    onChange={(e) => setPlanForm((s) => (s ? { ...s, net_income: e.target.value } : s))}
+                  />
+                </label>
+                <label className="block text-sm">
+                  <span className="text-[var(--crm-text-muted)]">Moneda</span>
+                  <select className="mgf-input mt-1" value={planForm.currency} onChange={(e) => setPlanForm((s) => (s ? { ...s, currency: e.target.value } : s))}>
+                    <option value="PAB">PAB</option>
+                    <option value="USD">USD</option>
+                  </select>
+                </label>
+              </div>
+              <label className="block text-sm">
+                <span className="text-[var(--crm-text-muted)]">Notas del ingreso</span>
+                <textarea
+                  className="mgf-input mt-1 min-h-[72px]"
+                  value={planForm.income_notes}
+                  onChange={(e) => setPlanForm((s) => (s ? { ...s, income_notes: e.target.value } : s))}
+                  placeholder="Ej. Tras descuentos de ley (SS, SE, ISR)"
+                />
+              </label>
+              <label className="block text-sm">
+                <span className="text-[var(--crm-text-muted)]">Notas al pie</span>
+                <textarea
+                  className="mgf-input mt-1 min-h-[72px]"
+                  value={planForm.footer_notes}
+                  onChange={(e) => setPlanForm((s) => (s ? { ...s, footer_notes: e.target.value } : s))}
+                />
+              </label>
+              <label className="block text-sm max-w-[200px]">
+                <span className="text-[var(--crm-text-muted)]">Color principal (PDF)</span>
+                <input
+                  type="color"
+                  className="mgf-input mt-1 h-10 p-1"
+                  value={planForm.primary_color}
+                  onChange={(e) => setPlanForm((s) => (s ? { ...s, primary_color: e.target.value } : s))}
+                />
+              </label>
+              <button type="button" disabled={busy} onClick={savePlanForm} className="mgf-btn-primary max-w-xs">
+                {busy ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+            </section>
+          ) : null}
 
           {tab === 'summary' && metrics ? (
             <section className="crm-card p-6">
@@ -412,11 +654,49 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {items.map((it) => (
-                      <tr key={it.id} className="border-t border-[var(--crm-border)]">
-                        <td className="text-[var(--crm-text)]">{it.concept}</td>
-                        <td className="text-[var(--crm-text-dim)]">{budgetCategoryLabel(it.category_type)}</td>
-                        <td className="text-right tabular-nums">{formatMoney(Number(it.amount), plan.currency)}</td>
+                    {items.map((it) => {
+                      const draft = itemDrafts[it.id] ?? {
+                        concept: it.concept,
+                        amount: String(it.amount),
+                        category_type: it.category_type,
+                        notes: it.notes ?? '',
+                      };
+                      return (
+                      <tr key={it.id} className="border-t border-[var(--crm-border)] align-top">
+                        <td className="min-w-[140px]">
+                          <input
+                            className="mgf-input py-1 text-sm"
+                            value={draft.concept}
+                            onChange={(e) => patchItemDraft(it.id, { concept: e.target.value })}
+                          />
+                          <input
+                            className="mgf-input mt-1 py-1 text-xs text-[var(--crm-text-muted)]"
+                            placeholder="Notas"
+                            value={draft.notes}
+                            onChange={(e) => patchItemDraft(it.id, { notes: e.target.value })}
+                          />
+                        </td>
+                        <td className="min-w-[120px]">
+                          <select
+                            className="mgf-input py-1 text-xs"
+                            value={draft.category_type}
+                            onChange={(e) => patchItemDraft(it.id, { category_type: e.target.value })}
+                          >
+                            {CATEGORY_OPTIONS.map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="min-w-[100px] text-right tabular-nums">
+                          <input
+                            className="mgf-input py-1 text-right text-sm"
+                            inputMode="decimal"
+                            value={draft.amount}
+                            onChange={(e) => patchItemDraft(it.id, { amount: e.target.value })}
+                          />
+                        </td>
                         <td className="align-top">
                           <div className="flex min-w-[9.5rem] flex-col gap-1.5">
                             <label className="flex items-center gap-2 text-xs text-[var(--crm-text-muted)]">
@@ -440,13 +720,17 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
                             ) : null}
                           </div>
                         </td>
-                        <td>
-                          <button type="button" className="text-xs text-red-400" onClick={() => removeItem(it.id)}>
+                        <td className="space-y-1">
+                          <button type="button" className="block text-xs font-bold text-[var(--color-mgf-primary)]" onClick={() => saveItemDraft(it.id)}>
+                            Guardar
+                          </button>
+                          <button type="button" className="block text-xs text-red-400" onClick={() => removeItem(it.id)}>
                             Quitar
                           </button>
                         </td>
                       </tr>
-                    ))}
+                    );
+                    })}
                   </tbody>
                 </table>
               </div>

@@ -21,3 +21,5 @@ export function budgetCategoryLabel(category: string | null | undefined): string
   if (key === 'fixed') return BUDGET_CATEGORY_LABELS.fixed_expense;
   return BUDGET_CATEGORY_LABELS[key] ?? 'Otros';
 }
+
+export const BUDGET_PERIOD_OPTIONS = Object.entries(BUDGET_PERIOD_LABELS).map(([value, label]) => ({ value, label }));
