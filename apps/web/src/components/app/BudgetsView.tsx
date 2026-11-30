@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import Pagination, { LIST_PAGE_SIZE } from '../ui/Pagination';
 import { supabase } from '../../lib/supabase';
-import { formatMoney } from '../../lib/format';
+import { formatMoney, formatDate } from '../../lib/format';
+import { budgetPeriodLabel } from '../../lib/budget-labels';
 import AppShell from './AppShell';
 import AuthGate from './AuthGate';
 import PageHeader from '../ui/PageHeader';
@@ -10,13 +11,6 @@ import { downloadBudgetPdf, viewBudgetPdf } from '../../lib/open-budget-pdf';
 import type { Database } from '../../../../../types/supabase-database.types';
 
 type Row = Database['public']['Tables']['budget_plans']['Row'];
-
-const periodLabels: Record<string, string> = {
-  weekly: 'Semanal',
-  biweekly: 'Quincenal',
-  monthly: 'Mensual',
-  custom: 'Personalizado',
-};
 
 export default function BudgetsView() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -116,6 +110,7 @@ export default function BudgetsView() {
                   <tr>
                     <th>Presupuesto</th>
                     <th>Periodo</th>
+                    <th>Fecha</th>
                     <th>Estado</th>
                     <th className="text-right">Ingreso</th>
                     <th className="text-right">Disponible</th>
@@ -126,13 +121,13 @@ export default function BudgetsView() {
                 <tbody>
                   {rows === null ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-[var(--crm-text-dim)]">
+                      <td colSpan={9} className="py-12 text-center text-[var(--crm-text-dim)]">
                         Cargando presupuestos…
                       </td>
                     </tr>
                   ) : rows.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-[var(--crm-text-dim)]">
+                      <td colSpan={9} className="py-12 text-center text-[var(--crm-text-dim)]">
                         No hay presupuestos.
                       </td>
                     </tr>
@@ -145,7 +140,8 @@ export default function BudgetsView() {
                           </a>
                           <p className="text-xs text-[var(--crm-text-dim)]">{r.budget_number}</p>
                         </td>
-                        <td className="text-[var(--crm-text-muted)]">{periodLabels[r.period] ?? r.period ?? '—'}</td>
+                        <td className="text-[var(--crm-text-muted)]">{budgetPeriodLabel(r.period)}</td>
+                        <td className="text-[var(--crm-text-dim)]">{formatDate(r.issued_at ?? r.created_at)}</td>
                         <td>
                           <StatusBadge status={r.status} />
                         </td>

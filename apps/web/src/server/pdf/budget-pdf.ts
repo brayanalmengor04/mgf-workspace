@@ -1,6 +1,6 @@
 import type { Database } from '../../../../../types/supabase-database.types';
 import { buildBudgetPdfPayload } from './budget-payload';
-import { pdfBrandingViewData } from './pdf-branding';
+import { loadBrandPngBytes, pdfBrandingViewData } from './pdf-branding';
 import {
   DIM,
   INK,
@@ -35,8 +35,25 @@ export async function renderBudgetPdf(plan: Plan, items: Item[]): Promise<Uint8A
   const sym = payload.currency_symbol;
   const writer = await PdfWriter.create(`${payload.title} — ${payload.budget_number}`);
 
-  writer.text(branding.appBrandPrimary.toUpperCase(), { size: 14, bold: true, color: parseColor('#1e3347') });
-  writer.gap(2);
+  const logoSize = 40;
+  const pngBytes = loadBrandPngBytes();
+  if (pngBytes) {
+    writer.ensure(logoSize + 12);
+    const top = writer.y;
+    const img = await writer.doc.embedPng(pngBytes);
+    writer.page.drawImage(img, { x: MARGIN, y: top - logoSize, width: logoSize, height: logoSize });
+    writer.page.drawText(pdfSafe(branding.appBrandPrimary.toUpperCase()), {
+      x: MARGIN + logoSize + 10,
+      y: top - 18,
+      size: 14,
+      font: writer.bold,
+      color: parseColor('#1e3347'),
+    });
+    writer.y = top - logoSize - 10;
+  } else {
+    writer.text(branding.appBrandPrimary.toUpperCase(), { size: 14, bold: true, color: parseColor('#1e3347') });
+    writer.gap(2);
+  }
   writer.text(payload.title, { size: 20, bold: true, color: primary });
   if (payload.subtitle?.trim()) {
     writer.text(payload.subtitle.trim(), { size: 11, color: MUTED });

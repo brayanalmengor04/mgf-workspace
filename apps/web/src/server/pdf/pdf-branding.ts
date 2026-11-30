@@ -13,6 +13,15 @@ function publicRoot(): string {
   return join(here, '..', '..', '..', 'public');
 }
 
+export function loadBrandPngBytes(): Uint8Array | null {
+  const candidates = ['images/brand/mgf-icon-512.png', 'favicon-32x32.png', 'apple-touch-icon.png'];
+  for (const relativePath of candidates) {
+    const absolute = join(publicRoot(), relativePath.replace(/^\//, ''));
+    if (existsSync(absolute)) return readFileSync(absolute);
+  }
+  return null;
+}
+
 function dataUriFromPublic(relativePath: string): string | null {
   const absolute = join(publicRoot(), relativePath.replace(/^\//, ''));
   if (!existsSync(absolute)) return null;

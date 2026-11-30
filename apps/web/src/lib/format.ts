@@ -14,7 +14,7 @@ export function formatDate(value: string | null | undefined): string {
 }
 
 export const statusLabels: Record<string, string> = {
-  draft: 'Borrador',
+  draft: 'Iniciado',
   issued: 'Emitido',
   paid: 'Pagado',
   archived: 'Archivado',

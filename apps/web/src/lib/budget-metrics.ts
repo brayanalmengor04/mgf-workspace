@@ -1,4 +1,5 @@
 import type { Database } from '../../../../types/supabase-database.types';
+import { budgetCategoryLabel } from './budget-labels';
 
 type Plan = Database['public']['Tables']['budget_plans']['Row'];
 type Item = Database['public']['Tables']['budget_plan_items']['Row'];
@@ -13,12 +14,6 @@ export type PlanMetrics = {
   totalCount: number;
   compliancePercent: number;
   byCategory: { label: string; amount: number }[];
-};
-
-const categoryLabels: Record<string, string> = {
-  fixed_expense: 'Gastos fijos',
-  savings: 'Ahorro',
-  other: 'Otros',
 };
 
 export function computePlanMetrics(plan: Plan, items: Item[]): PlanMetrics {
@@ -46,7 +41,7 @@ export function computePlanMetrics(plan: Plan, items: Item[]): PlanMetrics {
   const compliancePercent = totalCount > 0 ? Math.round((paidCount / totalCount) * 1000) / 10 : 0;
 
   const byCategory = [...catMap.entries()].map(([k, amount]) => ({
-    label: categoryLabels[k] ?? k,
+    label: budgetCategoryLabel(k),
     amount,
   }));
 

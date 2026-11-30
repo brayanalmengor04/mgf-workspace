@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { formatDate, formatMoney } from '../../lib/format';
+import { budgetCategoryLabel, budgetPeriodLabel } from '../../lib/budget-labels';
 import { computePlanMetrics, persistPlanTotals } from '../../lib/budget-metrics';
 import { buildBudgetWhatsAppMessage } from '../../lib/budget-share';
 import { whatsAppLinks } from '../../lib/whatsapp';
@@ -14,6 +15,28 @@ type Plan = Database['public']['Tables']['budget_plans']['Row'];
 type Item = Database['public']['Tables']['budget_plan_items']['Row'];
 type Template = Database['public']['Tables']['budget_item_templates']['Row'];
 
+const CATEGORY_OPTIONS = [
+  { value: 'fixed_expense', label: 'Gastos fijos' },
+  { value: 'savings', label: 'Ahorros' },
+  { value: 'other', label: 'Otros' },
+] as const;
+
+function toDateInput(iso: string | null | undefined): string {
+  if (!iso) return new Date().toISOString().slice(0, 10);
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function dateInputToIso(value: string): string {
+  const [y, m, day] = value.split('-').map(Number);
+  if (!y || !m || !day) return new Date().toISOString();
+  return new Date(y, m - 1, day, 12, 0, 0, 0).toISOString();
+}
+
 export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -22,6 +45,12 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [waPhone, setWaPhone] = useState('');
+  const [manual, setManual] = useState({
+    concept: '',
+    amount: '',
+    category_type: 'fixed_expense' as (typeof CATEGORY_OPTIONS)[number]['value'],
+    notes: '',
+  });
 
   const load = useCallback(async () => {
     const [{ data: p }, { data: its }, { data: tpl }] = await Promise.all([
@@ -69,15 +98,78 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
       percentage: Number(plan.net_income) > 0 ? (Number(tpl.default_amount) / Number(plan.net_income)) * 100 : 0,
     });
     setBusy(false);
-    if (error) notify(error.message);
-    else {
+    if (error) {
+      notify(error.message.includes('row-level') ? 'Sin permiso para agregar partidas. Contacta al admin.' : error.message);
+    } else {
       notify(`Añadido: ${tpl.concept}`);
       await load();
+      const { data: its } = await supabase.from('budget_plan_items').select('*').eq('budget_plan_id', plan.id);
+      if (its) await syncTotals(its, Number(plan.net_income));
     }
   };
 
-  const togglePaid = async (item: Item) => {
-    await supabase.from('budget_plan_items').update({ is_paid: !item.is_paid, paid_at: !item.is_paid ? new Date().toISOString() : null }).eq('id', item.id);
+  const addManualItem = async () => {
+    if (!plan) return;
+    const concept = manual.concept.trim();
+    const amount = parseFloat(manual.amount);
+    if (!concept) {
+      notify('Escribe el concepto de la partida.');
+      return;
+    }
+    if (!Number.isFinite(amount) || amount < 0) {
+      notify('Monto inválido.');
+      return;
+    }
+    setBusy(true);
+    const sort = items.length;
+    const { error } = await supabase.from('budget_plan_items').insert({
+      budget_plan_id: plan.id,
+      concept,
+      notes: manual.notes.trim() || null,
+      amount,
+      category_type: manual.category_type,
+      sort_order: sort,
+      is_paid: false,
+      percentage: Number(plan.net_income) > 0 ? (amount / Number(plan.net_income)) * 100 : 0,
+    });
+    setBusy(false);
+    if (error) {
+      notify(error.message.includes('row-level') ? 'Sin permiso para agregar partidas.' : error.message);
+      return;
+    }
+    setManual({ concept: '', amount: '', category_type: 'fixed_expense', notes: '' });
+    notify(`Partida agregada: ${concept}`);
+    await load();
+    const { data: its } = await supabase.from('budget_plan_items').select('*').eq('budget_plan_id', plan.id);
+    if (its) await syncTotals(its, Number(plan.net_income));
+  };
+
+  const setPaidState = async (item: Item, paid: boolean, paidDate?: string) => {
+    const paid_at = paid ? dateInputToIso(paidDate ?? toDateInput(null)) : null;
+    const { error } = await supabase
+      .from('budget_plan_items')
+      .update({ is_paid: paid, paid_at })
+      .eq('id', item.id);
+    if (error) notify(error.message);
+    else await load();
+  };
+
+  const updatePaidDate = async (item: Item, value: string) => {
+    if (!item.is_paid || !value) return;
+    const { error } = await supabase.from('budget_plan_items').update({ paid_at: dateInputToIso(value) }).eq('id', item.id);
+    if (error) notify(error.message);
+    else await load();
+  };
+
+  const revertToDraft = async () => {
+    if (!plan || !confirm('¿Volver a estado iniciado? Podrás editar partidas de nuevo.')) return;
+    setBusy(true);
+    await supabase
+      .from('budget_plans')
+      .update({ status: 'draft', issued_at: null, updated_at: new Date().toISOString() })
+      .eq('id', plan.id);
+    setBusy(false);
+    notify('Presupuesto en estado iniciado');
     await load();
   };
 
@@ -139,18 +231,34 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
               </a>
               <h1 className="mt-1 text-2xl font-bold text-[var(--crm-text)]">{plan.title}</h1>
               <p className="text-sm text-[var(--crm-text-muted)]">
-                {plan.budget_number} · {plan.period || 'Sin periodo'}
+                {plan.budget_number} · {budgetPeriodLabel(plan.period)}
+              </p>
+              <p className="mt-1 text-xs text-[var(--crm-text-dim)]">
+                {plan.status === 'issued' && plan.issued_at
+                  ? `Emitido el ${formatDate(plan.issued_at)}`
+                  : `Iniciado el ${formatDate(plan.created_at)} · vigente desde ${formatDate(plan.issued_at ?? plan.created_at)}`}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <StatusBadge status={plan.status} />
-                <button
-                  type="button"
-                  disabled={busy || plan.status === 'issued'}
-                  onClick={issuePlan}
-                  className="rounded-lg bg-[var(--color-mgf-primary)] px-3 py-1 text-xs font-bold text-white disabled:opacity-40"
-                >
-                  Emitir
-                </button>
+                {plan.status === 'draft' ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={issuePlan}
+                    className="rounded-lg bg-[var(--color-mgf-primary)] px-3 py-1 text-xs font-bold text-white disabled:opacity-40"
+                  >
+                    Emitir presupuesto
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={revertToDraft}
+                    className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]"
+                  >
+                    Volver a iniciado
+                  </button>
+                )}
                 <button type="button" onClick={() => viewBudgetPdf(plan.id)} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]">
                   Ver PDF
                 </button>
@@ -206,20 +314,90 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
             <section className="space-y-4">
               <div className="crm-card p-4">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--crm-text-dim)]">Ítems frecuentes</h2>
-                <p className="mt-1 text-xs text-[var(--crm-text-muted)]">Toca para agregar al presupuesto (plantillas migradas).</p>
+                <p className="mt-1 text-xs text-[var(--crm-text-muted)]">
+                  Toca para agregar al presupuesto. Si no ves conceptos, créalos en Conceptos frecuentes.
+                </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {templates.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => addFrequent(t)}
-                      className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-600 hover:bg-amber-500/20 dark:text-amber-200"
-                    >
-                      + {t.concept}
-                    </button>
-                  ))}
+                  {templates.length === 0 ? (
+                    <a href="/app/templates" className="text-xs font-bold text-[var(--color-mgf-primary)] hover:underline">
+                      Ir a conceptos frecuentes →
+                    </a>
+                  ) : (
+                    templates.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => addFrequent(t)}
+                        title={budgetCategoryLabel(t.category_type)}
+                        className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-600 hover:bg-amber-500/20 dark:text-amber-200"
+                      >
+                        + {t.concept}
+                        <span className="ml-1 opacity-70">({budgetCategoryLabel(t.category_type)})</span>
+                      </button>
+                    ))
+                  )}
                 </div>
+              </div>
+
+              <div className="crm-card space-y-3 p-4">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--crm-text-dim)]">Agregar partida manual</h2>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="block text-xs sm:col-span-2">
+                    <span className="text-[var(--crm-text-muted)]">Concepto</span>
+                    <input
+                      className="mgf-input mt-1"
+                      value={manual.concept}
+                      onChange={(e) => setManual((s) => ({ ...s, concept: e.target.value }))}
+                      placeholder="Ej. Supermercado"
+                    />
+                  </label>
+                  <label className="block text-xs">
+                    <span className="text-[var(--crm-text-muted)]">Monto</span>
+                    <input
+                      className="mgf-input mt-1"
+                      inputMode="decimal"
+                      value={manual.amount}
+                      onChange={(e) => setManual((s) => ({ ...s, amount: e.target.value }))}
+                      placeholder="0.00"
+                    />
+                  </label>
+                  <label className="block text-xs">
+                    <span className="text-[var(--crm-text-muted)]">Categoría</span>
+                    <select
+                      className="mgf-input mt-1"
+                      value={manual.category_type}
+                      onChange={(e) =>
+                        setManual((s) => ({
+                          ...s,
+                          category_type: e.target.value as (typeof CATEGORY_OPTIONS)[number]['value'],
+                        }))
+                      }
+                    >
+                      {CATEGORY_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-xs sm:col-span-2 lg:col-span-3">
+                    <span className="text-[var(--crm-text-muted)]">Notas (opcional)</span>
+                    <input
+                      className="mgf-input mt-1"
+                      value={manual.notes}
+                      onChange={(e) => setManual((s) => ({ ...s, notes: e.target.value }))}
+                    />
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={addManualItem}
+                  className="rounded-lg bg-[var(--color-mgf-primary)] px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
+                >
+                  Agregar partida
+                </button>
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-[var(--crm-border)]">
@@ -229,7 +407,7 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
                       <th>Concepto</th>
                       <th>Categoría</th>
                       <th className="text-right">Monto</th>
-                      <th>Pagado</th>
+                      <th>Pago</th>
                       <th />
                     </tr>
                   </thead>
@@ -237,10 +415,30 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
                     {items.map((it) => (
                       <tr key={it.id} className="border-t border-[var(--crm-border)]">
                         <td className="text-[var(--crm-text)]">{it.concept}</td>
-                        <td className="text-[var(--crm-text-dim)]">{it.category_type}</td>
+                        <td className="text-[var(--crm-text-dim)]">{budgetCategoryLabel(it.category_type)}</td>
                         <td className="text-right tabular-nums">{formatMoney(Number(it.amount), plan.currency)}</td>
-                        <td>
-                          <input type="checkbox" checked={it.is_paid} onChange={() => togglePaid(it)} />
+                        <td className="align-top">
+                          <div className="flex min-w-[9.5rem] flex-col gap-1.5">
+                            <label className="flex items-center gap-2 text-xs text-[var(--crm-text-muted)]">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(it.is_paid)}
+                                onChange={(e) => setPaidState(it, e.target.checked, toDateInput(it.paid_at))}
+                              />
+                              Pagado
+                            </label>
+                            {it.is_paid ? (
+                              <label className="block text-[10px] text-[var(--crm-text-dim)]">
+                                Fecha de pago
+                                <input
+                                  type="date"
+                                  className="mgf-input mt-0.5 py-1 text-xs"
+                                  value={toDateInput(it.paid_at)}
+                                  onChange={(e) => updatePaidDate(it, e.target.value)}
+                                />
+                              </label>
+                            ) : null}
+                          </div>
                         </td>
                         <td>
                           <button type="button" className="text-xs text-red-400" onClick={() => removeItem(it.id)}>
