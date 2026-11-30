@@ -1,5 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from 'pdf-lib';
 
+export { rgb };
+
 export const PAGE_W = 612;
 export const PAGE_H = 792;
 export const MARGIN = 42;
@@ -159,7 +161,11 @@ export type PdfColumn = {
   extraColor?: RGB;
 };
 
-export function drawColumns(writer: PdfWriter, cols: PdfColumn[], opts?: { rule?: boolean; padY?: number; ruleColor?: RGB }) {
+export function drawColumns(
+  writer: PdfWriter,
+  cols: PdfColumn[],
+  opts?: { rule?: boolean; padY?: number; ruleColor?: RGB; rowFill?: RGB },
+) {
   const padY = opts?.padY ?? 5;
   const prepared = cols.map((col) => {
     const size = col.size ?? 9;
@@ -178,6 +184,15 @@ export function drawColumns(writer: PdfWriter, cols: PdfColumn[], opts?: { rule?
   const rowH = textH + padY * 2;
   writer.ensure(rowH + 1);
   const top = writer.y;
+  if (opts?.rowFill) {
+    writer.page.drawRectangle({
+      x: MARGIN,
+      y: top - rowH,
+      width: writer.contentWidth,
+      height: rowH,
+      color: opts.rowFill,
+    });
+  }
   let x = MARGIN;
   for (const col of prepared) {
     let ty = top - padY - col.size;

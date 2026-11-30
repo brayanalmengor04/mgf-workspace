@@ -9,6 +9,7 @@ import { downloadBudgetPdf, viewBudgetPdf } from '../../lib/open-budget-pdf';
 import AppShell from './AppShell';
 import AuthGate from './AuthGate';
 import StatusBadge from '../ui/StatusBadge';
+import ActionButton from '../ui/ActionButton';
 import type { Database } from '../../../../../types/supabase-database.types';
 
 type Plan = Database['public']['Tables']['budget_plans']['Row'];
@@ -372,8 +373,16 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
             </div>
           ) : null}
 
-          <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div>
+          <header className="crm-card flex flex-col gap-4 border-[var(--color-mgf-primary)]/20 bg-gradient-to-br from-[var(--color-mgf-primary)]/[0.07] via-transparent to-transparent p-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex gap-4">
+              <img
+                src="/images/brand/quotix-mark.svg"
+                alt=""
+                width={56}
+                height={56}
+                className="hidden h-14 w-14 shrink-0 rounded-2xl shadow-lg shadow-[var(--color-mgf-primary)]/25 ring-2 ring-white/80 sm:block"
+              />
+              <div>
               <a href="/app/budgets" className="crm-link text-xs text-[var(--crm-text-dim)]">
                 ← Presupuestos
               </a>
@@ -386,51 +395,41 @@ export default function BudgetDetailView({ budgetId }: { budgetId: number }) {
                   ? `Emitido el ${formatDate(plan.issued_at)}`
                   : `Iniciado el ${formatDate(plan.created_at)} · vigente desde ${formatDate(plan.issued_at ?? plan.created_at)}`}
               </p>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-2">
                 <StatusBadge status={plan.status} />
-                {plan.status === 'draft' ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={issuePlan}
-                    className="rounded-lg bg-[var(--color-mgf-primary)] px-3 py-1 text-xs font-bold text-white disabled:opacity-40"
-                  >
-                    Emitir presupuesto
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={revertToDraft}
-                    className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]"
-                  >
-                    Volver a iniciado
-                  </button>
-                )}
-                <button type="button" onClick={() => viewBudgetPdf(plan.id)} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]">
-                  Ver PDF
-                </button>
-                <button type="button" onClick={() => downloadBudgetPdf(plan.id)} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold text-[var(--crm-text)]">
-                  Descargar PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab('edit')}
-                  className="rounded-lg border border-[var(--color-mgf-primary)] bg-[var(--color-mgf-primary)]/10 px-3 py-1 text-xs font-bold text-[var(--color-mgf-primary)]"
-                >
-                  Editar
-                </button>
+              </div>
               </div>
             </div>
-            {metrics ? (
-              <div className="crm-card grid min-w-[240px] gap-2 p-4 text-sm sm:grid-cols-2">
-                <Metric label="Ingreso" value={formatMoney(metrics.netIncome, plan.currency)} />
-                <Metric label="Asignado" value={formatMoney(metrics.totalAllocated, plan.currency)} />
-                <Metric label="Saldo" value={formatMoney(metrics.remainingBalance, plan.currency)} tone={metrics.remainingBalance >= 0 ? 'ok' : 'bad'} />
-                <Metric label="Pagos" value={`${metrics.compliancePercent}%`} />
-              </div>
-            ) : null}
+            <div className="flex flex-wrap gap-2 lg:max-w-md lg:justify-end">
+              {plan.status === 'draft' ? (
+                <ActionButton variant="primary" disabled={busy} onClick={issuePlan}>
+                  Emitir
+                </ActionButton>
+              ) : (
+                <ActionButton variant="ghost" disabled={busy} onClick={revertToDraft}>
+                  Volver a iniciado
+                </ActionButton>
+              )}
+              <ActionButton variant="outline" onClick={() => setTab('edit')}>
+                Editar
+              </ActionButton>
+              <ActionButton variant="outline" onClick={() => viewBudgetPdf(plan.id)}>
+                Ver PDF
+              </ActionButton>
+              <ActionButton variant="secondary" onClick={() => downloadBudgetPdf(plan.id)}>
+                Descargar PDF
+              </ActionButton>
+            </div>
           </header>
+
+          {metrics ? (
+            <div className="crm-card grid gap-2 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <Metric label="Ingreso" value={formatMoney(metrics.netIncome, plan.currency)} />
+              <Metric label="Asignado" value={formatMoney(metrics.totalAllocated, plan.currency)} />
+              <Metric label="Saldo" value={formatMoney(metrics.remainingBalance, plan.currency)} tone={metrics.remainingBalance >= 0 ? 'ok' : 'bad'} />
+              <Metric label="Pagos" value={`${metrics.compliancePercent}%`} />
+            </div>
+          ) : null}
 
           <nav className="flex gap-1 rounded-xl border border-[var(--crm-border)] bg-[var(--crm-surface)] p-1">
             {(['edit', 'summary', 'items', 'share'] as const).map((t) => (

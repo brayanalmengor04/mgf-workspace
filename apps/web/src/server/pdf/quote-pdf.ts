@@ -1,9 +1,12 @@
 import type { Database } from '../../../../../types/supabase-database.types';
 import { formatPdfAmount } from './currency';
 import { INK, LINE_STRONG, MARGIN, MUTED, PdfWriter, drawColumns, parseColor, pdfSafe } from './pdf-layout';
+import { drawPdfBrandHeader, drawTableHeader, drawTotalsCard } from './pdf-visual';
 
 type Quote = Database['public']['Tables']['quotes']['Row'];
 type Item = Database['public']['Tables']['quote_items']['Row'];
+
+const ROW_STRIPE = parseColor('#f8fafc');
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
@@ -42,11 +45,12 @@ export async function renderQuotePdf(
   const writer = await PdfWriter.create(`Cotización ${quote.quote_number}`);
   const quoteDate = quote.quote_date ?? quote.issued_at ?? quote.created_at ?? new Date().toISOString();
 
-  writer.text('COTIZACIÓN', { size: 20, bold: true, color: primary });
-  writer.text(quote.quote_number, { size: 12, bold: true });
-  writer.text(`Fecha: ${fmtDate(quoteDate)}`, { size: 9, color: MUTED });
-  writer.gap(4);
-  writer.hLine(primary, 1.5);
+  await drawPdfBrandHeader(writer, primary, {
+    docLabel: 'COTIZACION',
+    docNumber: quote.quote_number,
+    dateLabel: `Fecha ${fmtDate(quoteDate)}`,
+    issuerLine: quote.issuer_name,
+  });
 
   const boxW = (writer.contentWidth - 12) / 2;
   const left = partyLines(
@@ -70,8 +74,8 @@ export async function renderQuotePdf(
   const leftLines = left.split('\n');
   const rightLines = right.split('\n');
   const rows = Math.max(leftLines.length, rightLines.length);
-  const boxH = 22 + rows * 12;
-  writer.ensure(boxH + 8);
+  const boxH = 26 + rows * 12;
+  writer.ensure(boxH + 10);
   const top = writer.y;
   for (const [index, title, body] of [
     [0, 'DE (EMISOR)', leftLines],
@@ -84,96 +88,86 @@ export async function renderQuotePdf(
       width: boxW,
       height: boxH,
       borderColor: LINE_STRONG,
-      borderWidth: 1,
+      borderWidth: 0.8,
+      color: parseColor('#fafbff'),
+    });
+    writer.page.drawRectangle({
+      x,
+      y: top - 18,
+      width: boxW,
+      height: 18,
+      color: primary,
     });
     writer.page.drawText(title, {
       x: x + 8,
-      y: top - 16,
+      y: top - 14,
       size: 8,
       font: writer.bold,
-      color: MUTED,
+      color: parseColor('#ffffff'),
     });
     body.forEach((line, i) => {
       writer.page.drawText(pdfSafe(line), {
         x: x + 8,
-        y: top - 32 - i * 12,
+        y: top - 34 - i * 12,
         size: 9,
         font: i === 0 ? writer.bold : writer.font,
         color: INK,
       });
     });
   }
-  writer.y = top - boxH - 14;
+  writer.y = top - boxH - 16;
 
   const widths = [40, 228, 70, 52, 68, 70];
-  drawColumns(
+  drawTableHeader(
     writer,
     [
-      { text: 'CANT.', width: widths[0], size: 8, color: MUTED },
-      { text: 'DESCRIPCIÓN', width: widths[1], size: 8, color: MUTED },
-      { text: 'P. UNIT.', width: widths[2], size: 8, color: MUTED, align: 'right' },
-      { text: 'ITBMS %', width: widths[3], size: 8, color: MUTED, align: 'right' },
-      { text: 'ITBMS', width: widths[4], size: 8, color: MUTED, align: 'right' },
-      { text: 'TOTAL', width: widths[5], size: 8, color: MUTED, align: 'right' },
+      { text: 'CANT.', width: widths[0] },
+      { text: 'DESCRIPCION', width: widths[1] },
+      { text: 'P. UNIT.', width: widths[2], align: 'right' },
+      { text: 'ITBMS %', width: widths[3], align: 'right' },
+      { text: 'ITBMS', width: widths[4], align: 'right' },
+      { text: 'TOTAL', width: widths[5], align: 'right' },
     ],
-    { ruleColor: LINE_STRONG, padY: 3 },
+    primary,
   );
 
   const sorted = [...items].sort((a, b) => a.sort_order - b.sort_order);
-  for (const it of sorted) {
-    drawColumns(writer, [
-      { text: num(Number(it.quantity)), width: widths[0] },
-      { text: it.description, width: widths[1] },
-      { text: formatPdfAmount(Number(it.unit_price), currency), width: widths[2], align: 'right' },
-      { text: `${num(Number(it.tax_rate))}%`, width: widths[3], align: 'right' },
-      { text: formatPdfAmount(Number(it.tax_amount), currency), width: widths[4], align: 'right' },
-      { text: formatPdfAmount(Number(it.line_total), currency), width: widths[5], align: 'right', bold: true },
-    ]);
-  }
+  sorted.forEach((it, index) => {
+    drawColumns(
+      writer,
+      [
+        { text: num(Number(it.quantity)), width: widths[0] },
+        { text: it.description, width: widths[1] },
+        { text: formatPdfAmount(Number(it.unit_price), currency), width: widths[2], align: 'right' },
+        { text: `${num(Number(it.tax_rate))}%`, width: widths[3], align: 'right' },
+        { text: formatPdfAmount(Number(it.tax_amount), currency), width: widths[4], align: 'right' },
+        { text: formatPdfAmount(Number(it.line_total), currency), width: widths[5], align: 'right', bold: true },
+      ],
+      { rowFill: index % 2 === 1 ? ROW_STRIPE : undefined, ruleColor: LINE_STRONG },
+    );
+  });
 
-  writer.gap(12);
-  const labelW = 360;
-  const valueW = writer.contentWidth - labelW;
-  const totals: [string, string, boolean][] = [
-    ['Subtotal', formatPdfAmount(Number(quote.subtotal), currency), false],
-    ['ITBMS', formatPdfAmount(Number(quote.tax_amount), currency), false],
-    ['Total', formatPdfAmount(Number(quote.total), currency), true],
-  ];
-  for (const [label, value, strong] of totals) {
-    if (strong) writer.hLine(INK, 1);
-    writer.ensure(16);
-    const y = writer.y - 11;
-    writer.page.drawText(label, {
-      x: MARGIN + labelW,
-      y,
-      size: strong ? 12 : 10,
-      font: strong ? writer.bold : writer.font,
-      color: MUTED,
-    });
-    const shown = pdfSafe(value);
-    const font = strong ? writer.bold : writer.font;
-    const size = strong ? 12 : 10;
-    writer.page.drawText(shown, {
-      x: MARGIN + labelW + valueW - font.widthOfTextAtSize(shown, size),
-      y,
-      size,
-      font,
-      color: INK,
-    });
-    writer.y -= strong ? 20 : 16;
-  }
+  writer.gap(10);
+  drawTotalsCard(writer, primary, [
+    { label: 'Subtotal', value: formatPdfAmount(Number(quote.subtotal), currency) },
+    { label: 'ITBMS', value: formatPdfAmount(Number(quote.tax_amount), currency) },
+    { label: 'Total', value: formatPdfAmount(Number(quote.total), currency), strong: true },
+  ]);
 
   const notes: string[] = [];
   if (quote.bank_name || quote.bank_account_number) {
-    notes.push(`Cuenta bancaria: ${[quote.bank_name, quote.bank_account_number].filter(Boolean).join(' - ')}`);
+    notes.push(`Cuenta: ${[quote.bank_name, quote.bank_account_number].filter(Boolean).join(' - ')}`);
   }
   if (quote.yappy_id?.trim()) notes.push(`Yappy: ${quote.yappy_id.trim()}`);
   if (quote.footer_notes?.trim()) notes.push(quote.footer_notes.trim());
   if (notes.length) {
-    writer.gap(6);
+    writer.gap(4);
     writer.hLine(LINE_STRONG, 0.6);
     for (const line of notes) writer.text(line, { size: 9, color: MUTED });
   }
+
+  writer.gap(10);
+  writer.text('Documento generado con QUOTIX', { size: 8, color: MUTED, align: 'right' });
 
   return writer.bytes();
 }

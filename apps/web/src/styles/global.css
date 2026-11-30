@@ -146,7 +146,19 @@ html.light .mgf-sidebar-link--active {
   }
 
   .crm-btn-primary {
-    @apply rounded-xl bg-[var(--color-mgf-primary)] font-bold text-white shadow-lg shadow-[var(--color-mgf-primary)]/20 transition hover:bg-[var(--color-mgf-primary-hover)] disabled:opacity-40;
+    @apply inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-[#5b6bff] to-[var(--color-mgf-primary)] font-bold text-white shadow-lg shadow-[var(--color-mgf-primary)]/30 transition hover:-translate-y-px hover:from-[#6b79ff] hover:to-[var(--color-mgf-primary-hover)] disabled:opacity-40 disabled:translate-y-0;
+  }
+
+  .crm-btn-secondary {
+    @apply inline-flex items-center justify-center rounded-xl border border-[var(--crm-border)] bg-[var(--crm-surface)] px-3.5 py-2 text-xs font-bold text-[var(--crm-text)] shadow-sm transition hover:-translate-y-px hover:border-[var(--color-mgf-primary)]/35 hover:shadow-md disabled:opacity-40;
+  }
+
+  .crm-btn-outline {
+    @apply inline-flex items-center justify-center rounded-xl border-2 border-[var(--color-mgf-primary)]/30 bg-[var(--color-mgf-primary)]/10 px-3.5 py-2 text-xs font-bold text-[var(--color-mgf-primary)] transition hover:border-[var(--color-mgf-primary)] hover:bg-[var(--color-mgf-primary)]/18 hover:-translate-y-px;
+  }
+
+  .crm-btn-success {
+    @apply inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:-translate-y-px hover:from-emerald-400;
   }
 
   .crm-link {

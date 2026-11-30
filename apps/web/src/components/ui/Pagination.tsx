@@ -24,7 +24,7 @@ export default function Pagination({
         <button
           type="button"
           disabled={page <= 0}
-          className="rounded-lg border border-[var(--crm-border)] px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+          className="crm-btn-secondary disabled:opacity-40"
           onClick={() => onPageChange(page - 1)}
         >
           Anterior
@@ -35,7 +35,7 @@ export default function Pagination({
         <button
           type="button"
           disabled={page >= pages - 1}
-          className="rounded-lg border border-[var(--crm-border)] px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+          className="crm-btn-secondary disabled:opacity-40"
           onClick={() => onPageChange(page + 1)}
         >
           Siguiente

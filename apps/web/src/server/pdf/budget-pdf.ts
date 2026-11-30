@@ -1,6 +1,7 @@
 import type { Database } from '../../../../../types/supabase-database.types';
 import { buildBudgetPdfPayload } from './budget-payload';
-import { loadBrandPngBytes, pdfBrandingViewData } from './pdf-branding';
+import { pdfBrandingViewData } from './pdf-branding';
+import { drawPdfBrandHeader, drawTableHeader } from './pdf-visual';
 import {
   DIM,
   INK,
@@ -35,35 +36,22 @@ export async function renderBudgetPdf(plan: Plan, items: Item[]): Promise<Uint8A
   const sym = payload.currency_symbol;
   const writer = await PdfWriter.create(`${payload.title} — ${payload.budget_number}`);
 
-  const logoSize = 40;
-  const pngBytes = loadBrandPngBytes();
-  if (pngBytes) {
-    writer.ensure(logoSize + 12);
-    const top = writer.y;
-    const img = await writer.doc.embedPng(pngBytes);
-    writer.page.drawImage(img, { x: MARGIN, y: top - logoSize, width: logoSize, height: logoSize });
-    writer.page.drawText(pdfSafe(branding.appBrandPrimary.toUpperCase()), {
-      x: MARGIN + logoSize + 10,
-      y: top - 18,
-      size: 14,
-      font: writer.bold,
-      color: parseColor('#1e3347'),
-    });
-    writer.y = top - logoSize - 10;
-  } else {
-    writer.text(branding.appBrandPrimary.toUpperCase(), { size: 14, bold: true, color: parseColor('#1e3347') });
-    writer.gap(2);
-  }
-  writer.text(payload.title, { size: 20, bold: true, color: primary });
+  await drawPdfBrandHeader(writer, primary, {
+    docLabel: 'PRESUPUESTO',
+    docNumber: payload.budget_number,
+    dateLabel: `${payload.period_label} · ${fmtDate(payload.issued_at)}`,
+    issuerLine: branding.appBrandPrimary,
+  });
+  writer.text(payload.title, { size: 18, bold: true, color: primary });
   if (payload.subtitle?.trim()) {
     writer.text(payload.subtitle.trim(), { size: 11, color: MUTED });
   }
-  writer.text(`${payload.period_label} · ${payload.budget_number} · ${fmtDate(payload.issued_at)}`, {
-    size: 9,
-    color: DIM,
-  });
-  writer.gap(4);
-  writer.hLine(primary, 1.5);
+  if (payload.subtitle?.trim()) {
+    writer.gap(2);
+  } else {
+    writer.gap(4);
+  }
+  writer.hLine(primary, 1.2);
 
   const boxH = payload.income_notes?.trim() ? 78 : 64;
   writer.ensure(boxH + 6);
@@ -109,17 +97,19 @@ export async function renderBudgetPdf(plan: Plan, items: Item[]): Promise<Uint8A
   writer.y = boxTop - boxH - 16;
 
   const cols = [228, 150, 90, 60];
-  drawColumns(
+  drawTableHeader(
     writer,
     [
-      { text: 'CONCEPTO', width: cols[0], size: 8, color: MUTED },
-      { text: 'NOTAS', width: cols[1], size: 8, color: MUTED },
-      { text: 'MONTO', width: cols[2], size: 8, color: MUTED, align: 'right' },
-      { text: 'PORCENTAJE', width: cols[3], size: 8, color: MUTED, align: 'right' },
+      { text: 'CONCEPTO', width: cols[0] },
+      { text: 'NOTAS', width: cols[1] },
+      { text: 'MONTO', width: cols[2], align: 'right' },
+      { text: '%', width: cols[3], align: 'right' },
     ],
-    { ruleColor: LINE_STRONG, padY: 3 },
+    primary,
   );
 
+  const stripe = parseColor('#f8fafc');
+  let rowIndex = 0;
   for (const section of payload.sections) {
     writer.gap(8);
     writer.text(`${section.letter}. ${section.label.toUpperCase()}`, { size: 10, bold: true, color: primary });
@@ -128,12 +118,17 @@ export async function renderBudgetPdf(plan: Plan, items: Item[]): Promise<Uint8A
       const paid = item.is_paid
         ? `PAGADO${item.paid_at ? ` ${fmtDate(item.paid_at)}` : ''}`
         : undefined;
-      drawColumns(writer, [
-        { text: item.concept, width: cols[0], bold: true, extra: paid, extraColor: OK },
-        { text: item.notes?.trim() ? item.notes : '-', width: cols[1], color: MUTED },
-        { text: `-${sym}${num(item.amount)}`, width: cols[2], align: 'right', bold: true },
-        { text: `${num(item.percentage, 1)}%`, width: cols[3], align: 'right', color: MUTED },
-      ]);
+      drawColumns(
+        writer,
+        [
+          { text: item.concept, width: cols[0], bold: true, extra: paid, extraColor: OK },
+          { text: item.notes?.trim() ? item.notes : '-', width: cols[1], color: MUTED },
+          { text: `-${sym}${num(item.amount)}`, width: cols[2], align: 'right', bold: true },
+          { text: `${num(item.percentage, 1)}%`, width: cols[3], align: 'right', color: MUTED },
+        ],
+        { rowFill: rowIndex % 2 === 1 ? stripe : undefined, ruleColor: LINE_STRONG },
+      );
+      rowIndex += 1;
     }
     if (section.items.length > 1) {
       drawColumns(

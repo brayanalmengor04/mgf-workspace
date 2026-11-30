@@ -7,6 +7,7 @@ import { downloadQuotePdf, viewQuotePdf } from '../../lib/open-document-pdf';
 import AppShell from './AppShell';
 import AuthGate from './AuthGate';
 import StatusBadge from '../ui/StatusBadge';
+import ActionButton from '../ui/ActionButton';
 import type { Database } from '../../../../../types/supabase-database.types';
 
 type Quote = Database['public']['Tables']['quotes']['Row'];
@@ -48,29 +49,40 @@ export default function QuoteDetailView({ quoteId }: { quoteId: number }) {
           <a href="/app/quotes" className="text-xs text-[var(--crm-text-dim)]">
             ← Cotizaciones
           </a>
-          <header className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold">{quote.quote_number}</h1>
-              <p className="text-[var(--crm-text-muted)]">{quote.recipient_name}</p>
-              <StatusBadge status={quote.status} />
+          <header className="crm-card flex flex-wrap items-start justify-between gap-4 border-[var(--color-mgf-primary)]/20 bg-gradient-to-br from-[var(--color-mgf-primary)]/[0.06] via-transparent to-transparent p-5">
+            <div className="flex gap-4">
+              <img
+                src="/images/brand/quotix-mark.svg"
+                alt=""
+                width={56}
+                height={56}
+                className="h-14 w-14 rounded-2xl shadow-lg shadow-[var(--color-mgf-primary)]/25 ring-2 ring-white/80"
+              />
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--color-mgf-primary)]">QUOTIX</p>
+                <h1 className="text-2xl font-bold text-[var(--crm-text)]">{quote.quote_number}</h1>
+                <p className="text-[var(--crm-text-muted)]">{quote.recipient_name}</p>
+                <div className="mt-2">
+                  <StatusBadge status={quote.status} />
+                </div>
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={viewPdf} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold">
+              <ActionButton variant="outline" onClick={viewPdf}>
                 Ver PDF
-              </button>
-              <button type="button" onClick={downloadPdf} className="rounded-lg border border-[var(--crm-border)] px-3 py-1 text-xs font-bold">
+              </ActionButton>
+              <ActionButton variant="secondary" onClick={downloadPdf}>
                 Descargar PDF
-              </button>
-              <button
-                type="button"
+              </ActionButton>
+              <ActionButton
+                variant="success"
                 onClick={() => {
                   const { web } = whatsAppLinks(waPhone || '60000000', buildQuoteWhatsAppMessage(quote));
                   window.open(web, '_blank');
                 }}
-                className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white"
               >
                 WhatsApp
-              </button>
+              </ActionButton>
             </div>
           </header>
 

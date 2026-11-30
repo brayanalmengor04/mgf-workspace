@@ -14,7 +14,12 @@ function publicRoot(): string {
 }
 
 export function loadBrandPngBytes(): Uint8Array | null {
-  const candidates = ['images/brand/mgf-icon-512.png', 'favicon-32x32.png', 'apple-touch-icon.png'];
+  const candidates = [
+    'images/brand/quotix-icon-512.png',
+    'images/brand/mgf-icon-512.png',
+    'favicon-32x32.png',
+    'apple-touch-icon.png',
+  ];
   for (const relativePath of candidates) {
     const absolute = join(publicRoot(), relativePath.replace(/^\//, ''));
     if (existsSync(absolute)) return readFileSync(absolute);
