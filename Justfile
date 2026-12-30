@@ -73,6 +73,10 @@ supabase-apply-crm-rls:
 supabase-apply-crm-rls-cud:
     .\scripts\supabase\apply-crm-rls-cud.ps1
 
+# Google OAuth + hooks (lista public.users). Requiere GOOGLE_OAUTH_* en .env.supabase
+supabase-google-auth:
+    .\scripts\supabase\apply-google-auth.ps1
+
 supabase-gen-types:
     if (-not (Test-Path types)) { New-Item -ItemType Directory -Path types | Out-Null }
     if (Test-Path .env.supabase) { Get-Content .env.supabase | ForEach-Object { if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$' -and $_ -notmatch '^\s*#') { Set-Item -Path "env:$($matches[1].Trim())" -Value $matches[2].Trim().Trim('"') } } }

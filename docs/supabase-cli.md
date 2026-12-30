@@ -115,3 +115,11 @@ just supabase-gen-types
 Archivo: `types/supabase-database.types.ts` — impórtalo en el proyecto Astro con `@supabase/supabase-js`.
 
 5. Tras pgloader, si hace falta alinear secuencias: ejecuta `scripts/supabase/fix-sequences.sql` en SQL Editor de Supabase.
+
+6. **Google Sign-In** (lista `public.users`): guía en [`docs/supabase-google-auth.md`](supabase-google-auth.md). Comando: `just supabase-google-auth` (migración + secretos + `config push`).
+
+7. Si al crear presupuestos/cotizaciones aparece `permission denied for sequence …_id_seq`, el rol `authenticated` no tiene permiso en las secuencias (común tras pgloader). Arreglo: `just supabase-apply-crm-rls-cud` o en SQL Editor:
+
+   ```sql
+   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+   ```

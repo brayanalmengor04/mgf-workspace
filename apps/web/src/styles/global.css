@@ -145,6 +145,18 @@ html.light .mgf-sidebar-link--active {
     @apply w-full rounded-xl bg-[var(--color-mgf-primary)] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[var(--color-mgf-primary)]/25 transition hover:-translate-y-px hover:bg-[var(--color-mgf-primary-hover)] disabled:opacity-60;
   }
 
+  .mgf-btn-google {
+    @apply flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-4 text-[15px] font-medium text-[#3c4043] shadow-sm transition hover:bg-[#f8f9fa] hover:shadow-md active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60;
+  }
+
+  .dark .mgf-btn-google {
+    @apply border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700/90;
+  }
+
+  .mgf-btn-secondary {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-[var(--color-mgf-primary)]/40 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700/50;
+  }
+
   .crm-btn-primary {
     @apply inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-[#5b6bff] to-[var(--color-mgf-primary)] font-bold text-white shadow-lg shadow-[var(--color-mgf-primary)]/30 transition hover:-translate-y-px hover:from-[#6b79ff] hover:to-[var(--color-mgf-primary-hover)] disabled:opacity-40 disabled:translate-y-0;
   }

@@ -5,6 +5,16 @@ export async function signIn(email: string, password: string) {
   return supabase.auth.signInWithPassword({ email, password });
 }
 
+export async function signInWithGoogle() {
+  return supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${siteUrl()}/app/login`,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+}
+
 export async function signUp(email: string, password: string, name?: string) {
   return supabase.auth.signUp({
     email,

@@ -15,6 +15,10 @@ GRANT INSERT, UPDATE, DELETE ON TABLE
   public.users
 TO authenticated;
 
+-- Tras pgloader las secuencias SERIAL suelen quedar sin USAGE para authenticated;
+-- sin esto el INSERT falla con "permission denied for sequence …_id_seq".
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+
 DROP POLICY IF EXISTS crm_insert_budget_plans ON public.budget_plans;
 CREATE POLICY crm_insert_budget_plans ON public.budget_plans
   FOR INSERT TO authenticated
