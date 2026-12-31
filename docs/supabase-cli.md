@@ -9,6 +9,10 @@ Conecta este repo a tu proyecto en Supabase sin depender del dashboard para prob
 - Node/npm (para `npx supabase`)
 - Contraseña de **base de datos** del proyecto (la del formulario "Create project", no la anon key)
 
+## Desarrollo local con datos de producción
+
+Docker + copia de `public.*` a Postgres local: **[`docs/dev-local-database.md`](dev-local-database.md)** — comando `just dev-local`.
+
 ## Setup completo (recomendado)
 
 ```powershell

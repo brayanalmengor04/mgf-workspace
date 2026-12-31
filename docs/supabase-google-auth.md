@@ -54,6 +54,38 @@ Tras la config remota, agrega el botón **Continuar con Google** en `LoginForm` 
 
 Usuarios creados por **Usuarios** en el panel (API admin) no pasan por el hook de signup; siguen usando correo/contraseña o pueden vincular Google si el correo coincide.
 
+## “Ir a nqhemnljkaggjrhhiyvq.supabase.co” (Google)
+
+Eso **no es un error**: OAuth de Supabase pasa por `*.supabase.co`. Google avisa antes de redirigir. Después del login **vuelves a Quotix** (`https://quotixpa.netlify.app/app/login` → dashboard).
+
+### Gratis (mejorar la pantalla de Google)
+
+En **Google Cloud → Branding** (Pantalla de consentimiento):
+
+| Campo | Valor |
+|--------|--------|
+| Nombre de la aplicación | **Quotix** |
+| Correo de asistencia | tu correo |
+| Página principal | `https://quotixpa.netlify.app` |
+| Política de privacidad / Términos | opcional pero recomendable (misma URL o página en tu sitio) |
+| Logo | marca Quotix (cuadrado, ayuda a reconocimiento) |
+
+Sigue pudiendo aparecer el dominio técnico `supabase.co` en algún aviso; el nombre **Quotix** es lo que el usuario ve como app.
+
+### Quitar `nqhemnljkaggjrhhiyvq` (dominio propio en Auth)
+
+Requiere **Supabase Pro** (o superior):
+
+1. **Subdominio vanity** (ej. `quotix.supabase.co`) — CLI `supabase vanity-subdomains activate …`
+2. O **dominio propio** (ej. `api.tudominio.com`) — DNS CNAME + `supabase domains create/activate`
+
+Luego en **Google OAuth**, agrega **otro** redirect (además del actual):
+
+`https://quotix.supabase.co/auth/v1/callback`  
+(o `https://api.tudominio.com/auth/v1/callback`)
+
+Y en Netlify/GitHub secrets cambia `PUBLIC_SUPABASE_URL` a ese dominio.
+
 ## Comandos útiles
 
 ```powershell

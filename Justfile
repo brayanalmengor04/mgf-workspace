@@ -77,6 +77,22 @@ supabase-apply-crm-rls-cud:
 supabase-google-auth:
     .\scripts\supabase\apply-google-auth.ps1
 
+# --- Desarrollo local (Docker): Supabase + copia de datos de producción ---
+dev-local:
+    .\scripts\supabase\dev-local.ps1
+
+dev-db-start:
+    .\scripts\supabase\dev-local-start.ps1
+
+dev-db-pull:
+    .\scripts\supabase\dev-local-pull.ps1
+
+dev-db-env:
+    .\scripts\supabase\dev-local-env.ps1
+
+dev-db-stop:
+    npx --yes supabase@latest stop
+
 supabase-gen-types:
     if (-not (Test-Path types)) { New-Item -ItemType Directory -Path types | Out-Null }
     if (Test-Path .env.supabase) { Get-Content .env.supabase | ForEach-Object { if ($_ -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$' -and $_ -notmatch '^\s*#') { Set-Item -Path "env:$($matches[1].Trim())" -Value $matches[2].Trim().Trim('"') } } }

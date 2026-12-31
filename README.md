@@ -23,7 +23,7 @@ Abre en el navegador:
 
 ## Supabase
 
-Ver `docs/supabase-cli.md` y `docs/spec-laravel-to-astro.md`.
+Ver `docs/supabase-cli.md`, `docs/dev-local-database.md` (BD local en Docker) y `docs/spec-laravel-to-astro.md`.
 
 ```powershell
 just supabase-db-ping
